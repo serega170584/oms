@@ -1,0 +1,91 @@
+syntax = "proto3";
+
+package ecom.payment_processing;
+
+import "ecom.payment_processing.enum.proto";
+
+// OrderPaymentTransitionService ТОЛЬКО ДЛЯ ТЕСТИРОВАНИЯ!
+service OrderPaymentTransitionService {
+  // ToCreatedForceFail имитация неуспешного создания платежа (холда), генерирует событие в kafka
+  // observability:severity:low
+  rpc ToCreatedForceFail(TransitionForceFailRequest) returns (TransitionForceFailReply) {
+    option deprecated = true;
+  };
+  // ToDepositedForceFail имитация неуспешного завершения платежа (списания), генерирует событие в kafka
+  // observability:severity:low
+  rpc ToDepositedForceFail(TransitionForceFailRequest) returns (TransitionForceFailReply){
+    option deprecated = true;
+  };
+  // ToCanceledForceFail имитация неуспешной отмены платежа (расхолда), генерирует событие в kafka
+  // observability:severity:low
+  rpc ToCanceledForceFail(TransitionForceFailRequest) returns (TransitionForceFailReply){
+    option deprecated = true;
+  };
+  // ToRefundForceFail имитация неуспешного возврата, генерирует событие в kafka
+  // observability:severity:low
+  rpc ToRefundForceFail(TransitionForceFailRequest) returns (TransitionForceFailReply){
+    option deprecated = true;
+  };
+
+  // HoldV2ForceFail имитация неуспешного холдирования Оплаты Заказа.
+  // observability:severity:low
+  rpc HoldV2ForceFail (ForceFailRequest) returns (ForceFailReply);
+  // DepositV2ForceFail имитация неуспешного списания Оплаты Заказа.
+  // observability:severity:low
+  rpc DepositV2ForceFail (ForceFailRequest) returns (ForceFailReply);
+  // HoldAndDepositV2ForceFail имитация неуспешной оплаты Оплаты Заказа.
+  // observability:severity:low
+  rpc HoldAndDepositV2ForceFail (ForceFailRequest) returns (ForceFailReply);
+  // CancelV2ForceFail имитация неуспешной отмены холдирования Оплаты Заказа.
+  // observability:severity:low
+  rpc CancelV2ForceFail (ForceFailRequest) returns (ForceFailReply);
+  // RefundV3ForceFail имитация неуспешного возврата по Оплате Заказа.
+  // observability:severity:low
+  rpc RefundV3ForceFail (ForceFailRequest) returns (ForceFailReply);
+}
+
+message TransitionForceFailRequest {
+  // Номер заказа. Будет "сломана" активная оплата.
+  string order_id = 1;
+  ClientEnum client = 2; //@gotags: validate:"required"
+  // Выполнить логику смены оплаты для операции Hold. Используется только в ToCreatedForceFail
+  optional bool with_change_payment = 3;
+}
+
+message TransitionForceFailReply{
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    TRANSITION_NOT_ALLOWED = 2;
+    PAYMENT_NOT_FOUND = 3;
+  }
+}
+
+
+message ForceFailRequest {
+  // Номер заказа в системе потребителя.
+  string order_number = 1;  //@gotags: validate:"required"
+  // Тип потребителя.
+  ClientEnum client = 2;    //@gotags: validate:"required"
+
+  // Ломает задачу на банковскую оплату.
+  optional bool failure_bank_payment = 3;
+
+  // Ломает задачу на сертификат.
+  optional bool failure_certificate_payment = 4;
+
+  // Выполнить логику смены оплаты для операции HoldV2.
+  // Используется только в HoldV2ForceFail.
+  optional bool with_change_payment = 5;
+}
+
+message ForceFailReply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    TRANSITION_NOT_ALLOWED = 2;
+    ORDER_NOT_FOUND = 3;
+  }
+}

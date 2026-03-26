@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// PluService Сервис CRUD PLU(номер на весах)
+service PluService {
+  // CreatePlu Добавить новые номеры на весах по товарам и магазинам
+  // observability:severity:low
+  rpc CreatePlu(CreateOrUpdatePluRequest) returns (StatusPluReply) {}
+
+  // UpdatePlu Обновление баркодов по списку товаров
+  // observability:severity:low
+  rpc UpdatePlu(CreateOrUpdatePluRequest) returns (StatusPluReply) {}
+
+  // DeleteGoodsPlu Удаление баркодов по списку товаров
+  // observability:severity:low
+  rpc DeleteGoodsPlu(GoodsPluRequest) returns (StatusPluReply) {}
+
+  // GetGoodsPlu Получение баркодов по товарам
+  // observability:severity:low
+  rpc GetGoodsPlu(GoodsPluRequest) returns (GoodsPluReply) {}
+}
+
+// Запрос добавление/обновления PLU по товару и магазину
+message PluRequest {
+  string good_id = 1;
+  string store_id = 2;
+  string plu = 3;
+}
+
+// Массив CreateOrUpdatePluRequest
+message CreateOrUpdatePluRequest {
+  repeated PluRequest goods = 1;
+}
+
+message GoodPluRequest {
+  repeated string goods = 1;
+  string store_id = 2;
+}
+
+message GoodsPluRequest {
+  repeated GoodPluRequest goods = 1;
+}
+
+// Возвращает массив GoodPlu
+message GoodsPluReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated GoodPluReply goods = 1;
+}
+
+// Возвращает товар, магазин и его номер на весах
+message GoodPluReply {
+  string good_id = 1;
+  string store_id = 2;
+  string plu = 3;
+}
+
+// Возвращает статус
+message StatusPluReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  bool success = 1;
+}

@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// GoodsForSEOService Сервис получения товаров для SEO
+service GoodsForSEOService {
+  // GetGoodsForSEO свойства товара для SEO
+  // observability:severity:low
+  rpc GetGoodsForSEO(GetGoodsForSEORequest) returns (GetGoodsForSEOReply) {}
+}
+
+message GetGoodsForSEORequest {
+  Pagination pagination = 1;
+
+  // необязательное поле, по умолчанию вернет товары foodtech
+  int64 external_source_id = 2; // @gotags: validate:"omitempty,gc_external_source_id"
+  // Фильтр активности
+  StatusType status = 3;
+
+  // StatusType фильтр активности товара
+  enum StatusType
+  {
+    // все товары
+    UNSPECIFIED = 0;
+    // только активный
+    ACTIVE = 1;
+    // только не активные
+    NOT_ACTIVE = 2;
+  }
+
+  message Pagination {
+    // Последний полученный id товара
+    string last_goods_id = 1;  // @gotags: validate:"omitempty,gc_good_limit"
+    // количество запрашиваемых элементов
+    uint32 size = 2; // @gotags: validate:"lte=500"
+  }
+}
+
+message GetGoodsForSEOReply {
+  repeated Goods goods = 1;
+  string last_goods_id = 2;
+
+  message Goods {
+    // id (артикул)
+    string goods_id = 1;
+    // статус активности
+    bool active = 2;
+    // Символьный код
+    string code = 3;
+  }
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}

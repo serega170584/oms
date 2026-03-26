@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// ServiceService Сервис получения информации по сервисам
+service ServiceService {
+  // GetServices получение списка сервисов
+  // observability:severity:low
+  rpc GetServices(GetServicesRequest) returns (GetServicesReply) {}
+}
+
+message GetServicesRequest {}
+
+message GetServicesReply {
+  repeated GetServiceReply services = 1;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GetServiceReply {
+  string id = 1;
+  string code = 2;
+}

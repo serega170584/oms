@@ -1,0 +1,216 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+import "ecom.goods_catalog.goods.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/wrappers.proto";
+
+// GoodsForSearcherService Сервис получения товаров для searcher
+service GoodsForSearcherService {
+  // GetAvailableGoodIds получение доступных товаров (только ID)
+  // observability:severity:low
+  rpc GetAvailableGoodIds(GetAvailableGoodIdsRequest) returns (GetAvailableGoodIdsReply) {}
+
+  // GetGoodsBatchForSearcher получение товаров с общими свойствами (которые не зависят от сервиса)
+  // observability:severity:low
+  rpc GetGoodsBatchForSearcher(GoodsForSearcherRequest) returns (GetGoodsBatchForSearcherReply) {}
+
+  // GetGoodsBatchForSearcherV2 получение товаров со свойствами используемыми в фильтрах
+  // observability:severity:low
+  rpc GetGoodsBatchForSearcherV2(GoodsBatchForSearcherV2Request) returns (GetGoodsBatchForSearcherV2Reply) {}
+
+  // GetGoodsBatchByServiceForSearcher получение товаров с сервисными свойствами (которые зависят от сервиса)
+  // observability:severity:low
+  rpc GetGoodsBatchByServiceForSearcher(GoodsByServiceForSearcherRequest) returns (GetGoodsBatchByServiceForSearcherReply) {}
+}
+
+// GetGoodIdsForSearcherRequest запрос доступных товаров (только ID) для searcher
+message GetAvailableGoodIdsRequest {
+  GoodsPaginationByGoodRequest pagination = 1;
+  string external_source_code = 2 [deprecated = true]; // @gotags: validate:"gc_external_source_limit"
+  int64 external_source_id = 3; // ID поставщика данных
+}
+
+// GetGoodIdsForSearcherReply ответ доступных товаров (только ID) с пагинацией для searcher
+message GetAvailableGoodIdsReply {
+  repeated string goods = 1;
+  GoodsPaginationByGoodReply pagination = 2;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+// GoodsForSearcherRequest запрос товаров для searcher
+message GoodsForSearcherRequest {
+  repeated string goods = 1; // приоритет: если задан, то pagination не учитывается
+  GoodsPaginationByGoodRequest pagination = 2;
+  string external_source_code = 3 [deprecated = true]; // @gotags: validate:"gc_external_source_limit"
+  int64 external_source_id = 4; // ID поставщика данных
+}
+
+// GetGoodsBatchForSearcherReply ответ товаров для searcher (общие свойства)
+message GetGoodsBatchForSearcherReply {
+  repeated GoodForSearcher goods = 1;
+  GoodsPaginationByGoodReply pagination = 2;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GoodForSearcher {
+  string good_id = 1;
+  bool active = 2;
+  string code = 3;
+  string name = 4;
+  string short_name = 5;
+  int64 bitrix_offer_id = 6;
+  int64 bitrix_product_id = 7;
+  repeated string images = 8;
+
+  string description = 9;
+  string description_manufacturer = 10;
+  uint32 grammar = 11; // если grammar > 0 товар весовой
+  uint32 weight = 12;
+  uint32 volume = 13;
+  repeated string countries = 14;
+  string vendor = 15;
+  string vendor_code = 16;
+  string brand = 17;
+  string goods_type = 18;
+
+  TaxType tax_type = 19;
+  string expiry = 20;
+  bool for_adults = 21;
+  bool need_recipe = 22;
+  float gross_weight = 23;
+  repeated int64 categories = 24;
+  repeated SearcherGoodsProperty properties = 25;
+  string brand_id = 26;
+
+  // TaxType справочник НДС
+  enum TaxType {
+    // неизвестная ставка или она отсутствует
+    TAX_TYPE_UNSPECIFIED = 0;
+    // "Без НДС"
+    TAX_TYPE_NO_VAT = 1;
+    // "0"
+    TAX_TYPE_VAT_0 = 2;
+    // "10"
+    TAX_TYPE_VAT_10 = 3;
+    // "20"
+    TAX_TYPE_VAT_20 = 4;
+    // "10/110"
+    TAX_TYPE_VAT_10_110 = 5;
+    // "20/120"
+    TAX_TYPE_VAT_20_120 = 6;
+    // "5"
+    TAX_TYPE_VAT_5 = 7;
+    // "7"
+    TAX_TYPE_VAT_7 = 8;
+    // "22"
+    TAX_TYPE_VAT_22 = 9;
+    // "22/122"
+    TAX_TYPE_VAT_22_122 = 10;
+  }
+}
+
+// SearcherGoodsProperty значение свойства для поиска и фильтрации
+message SearcherGoodsProperty{
+  string code = 1;
+  google.protobuf.Value value = 2;
+  TemplateType template_type = 3;
+
+  // TemplateType типы шаблонов (ШКТ|ШФ)
+  enum TemplateType {
+    TEMPLATE_TYPE_UNSPECIFIED = 0;
+    TEMPLATE_TYPE_CARD = 1;
+    TEMPLATE_TYPE_FILTER = 2;
+  }
+}
+
+// GoodsBatchForSearcherV2Request запрос товаров для searcher
+message GoodsBatchForSearcherV2Request {
+  // приоритет: если задан, то pagination не учитывается
+  repeated string goods = 1; // @gotags: validate:"lte=250"
+  Pagination pagination = 2; // @gotags: validate:"required_without=Goods"
+  int64 external_source_id = 3; // ID поставщика данных
+
+  message Pagination {
+    string last_good_id = 1; // Последний полученный id товара
+    uint32 size = 2; // @gotags: validate:"min=1,max=250" количество запрашиваемых элементов
+  }
+}
+
+// GetGoodsBatchForSearcherV2Reply ответ с товарами для searcher
+message GetGoodsBatchForSearcherV2Reply {
+  repeated GoodsForSearcherV2 goods = 1;
+  Pagination pagination = 2;
+
+  message Pagination {
+    string last_good_id = 1; // Последний id в ответе
+  }
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+// GoodsForSearcherV2 Ответ для searcher с данными товара и свойствам для фильтров
+message GoodsForSearcherV2 {
+  string goods_id = 1; // Идентификатор (артикул) товара
+  bool active = 2; // Признак активности товара
+  repeated string services = 3; // сервисы в которых есть товар
+  repeated int64 categories_ids = 4; // коды всех категорий товара
+  repeated string categories_names = 5; // названия категорий отмеченных флагом участия
+  string name = 6; // название товара
+
+  message Property {
+    string code = 1;
+    google.protobuf.Value value = 2;
+  }
+
+  repeated Property properties = 7; // свойства товара которые применимы для поиска
+  int64 external_source_id = 8; // идентификатор поставщика данных о товаре
+}
+
+// GoodsFiltersProperty значение свойств используемых в фильтрах
+message GoodsFiltersProperty{
+  string code = 1;
+  google.protobuf.Value value = 2;
+}
+
+// GoodsByServiceForSearcherRequest
+message GoodsByServiceForSearcherRequest {
+  repeated string goods = 1; // @gotags: validate:"required,lte=250,dive,gc_good_limit"
+}
+
+// GetGoodsBatchByServiceForSearcherReply ответ товаров для searcher (свойства, зависящие от сервиса)
+message GetGoodsBatchByServiceForSearcherReply {
+  repeated GoodForSearcherByService goods = 1;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GoodForSearcherByService {
+  string good = 1;
+  repeated ParameterByService service_parameters = 2;
+}
+
+message ParameterByService {
+  string service = 1;
+  repeated CategoryReply categories = 2;
+  repeated ParameterReply parameters = 3;
+}

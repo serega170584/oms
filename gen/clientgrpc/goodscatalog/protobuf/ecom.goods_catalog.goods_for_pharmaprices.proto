@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// GoodsForProjectPricesService Сервис по отдаче данных для Project Prices
+service GoodsForProjectPricesService {
+  // GetGoodsForDinamicPrices метод по оттдаче данных о товарах для динамического ценообразования Аптек
+  // observability:severity:low
+  rpc GetGoodsForDinamicPrices(GetGoodsForDinamicPricesRequest) returns (GetGoodsForDinamicPricesReply) {}
+}
+
+// GetGoodsForDinamicPricesRequest
+message GetGoodsForDinamicPricesRequest {
+  repeated string goods_ids = 1; // @gotags: validate:"required,max=250,dive,gc_good_limit"
+}
+
+// GetGoodsForDinamicPricesReply
+message GetGoodsForDinamicPricesReply {
+  repeated Goods goods = 1;
+
+  message Goods {
+    // Идентификатор товара
+    string goods_id = 1;
+    // Наименование товара
+    string name = 2;
+    // Идентификатор категории товара (MDM) (внутренний)
+    int64 category_mdm_id = 3;
+    // Идентификатор категории товара (MDM) (GUID идентификатор в MDM)
+    string category_mdm_guid = 4;
+    // Производитель
+    string vendor = 5;
+    // НДС
+    TaxType tax_type = 6;
+    // Признак ЖНВЛП -- Принадлежность товаров к списку ЖНВЛП (Жизненно необходимые и важнейшие лекарственные препараты)
+    bool essential_meds = 7;
+    // Рецептурный отпуск -- Принадлежность товаров к списку отпускаемых по рецепту врача
+    bool prescription = 8;
+
+    // TaxType справочник НДС
+    enum TaxType {
+      // неизвестная ставка или она отсутствует
+      TAX_TYPE_UNSPECIFIED = 0;
+      // "Без НДС"
+      TAX_TYPE_NO_VAT = 1;
+      // "0"
+      TAX_TYPE_VAT_0 = 2;
+      // "10"
+      TAX_TYPE_VAT_10 = 3;
+      // "20"
+      TAX_TYPE_VAT_20 = 4;
+      // "10/110"
+      TAX_TYPE_VAT_10_110 = 5;
+      // "20/120"
+      TAX_TYPE_VAT_20_120 = 6;
+      // "5"
+      TAX_TYPE_VAT_5 = 7;
+      // "7"
+      TAX_TYPE_VAT_7 = 8;
+      // "22"
+      TAX_TYPE_VAT_22 = 9;
+      // "22/122"
+      TAX_TYPE_VAT_22_122 = 10;
+    }
+  }
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}

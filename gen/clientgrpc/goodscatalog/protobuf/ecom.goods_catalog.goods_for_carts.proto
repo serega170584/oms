@@ -1,0 +1,114 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+import "ecom.goods_catalog.goods.proto";
+
+// GoodsForCartsService Сервис получения товаров для carts
+service GoodsForCartsService {
+  // GetGoodsForCarts свойство товара для корзины
+  // observability:severity:high
+  rpc GetGoodsForCarts(GetGoodsForCartsRequest) returns (GetGoodsForCartsReply) {}
+}
+
+message GetGoodsForCartsRequest {
+  repeated string goods = 1; // @gotags: validate:"required,lte=1000"
+  Service service = 2;
+  // ID поставщика данных, нужен для rte товаров
+  int64 external_source_id = 3; // @gotags: validate:"omitempty,gc_external_source_id"
+
+  // Service список сервисов
+  enum Service {
+    UNSPECIFIED = 0;
+    APTEKA = 1;
+    DOSTAVKA = 2;
+    EXPRESS = 3;
+    COSMETIC = 4;
+    MASTER = 5;
+    DBS_ZOO = 6;
+    CORE_MM = 7;
+    CORE_GM = 8;
+    CORE_MC = 9;
+    reserved 10;
+    STOREV1 = 11;
+    RTE = 12;
+    COSMETIC_DARKSTORE = 13;
+  }
+}
+
+message GetGoodsForCartsReply {
+  repeated GetGoodForCartsReply goods = 1;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GetGoodForCartsReply {
+  string good = 1;
+  bool active = 2;
+  int64 bitrix_offer_id = 3;
+  string name = 4;
+  bool for_adults = 5;
+  int64 main_category = 6; // если = 0 - товар не привязан к запрошенному сервису
+  TaxType tax_type = 7;
+  string image_url = 8;
+  uint32 grammar = 9; // если grammar > 0 товар весовой
+  uint32 weight = 10;
+  bool is_marking = 11;
+  bool is_exise = 12;
+  bool need_recipe = 13;
+  string rte_type = 14;
+  OnlinePaymentAvailability online_payment_availability = 15;
+  Thermolability thermolability = 16;
+
+  // OnlinePaymentAvailability доступность товара для онлайн-оплаты
+  enum OnlinePaymentAvailability {
+    //  Не указано
+    AVAILABILITY_UNSPECIFIED = 0;
+    // Доступен
+    AVAILABLE = 1;
+    // Доступен с подтверждением возраста
+    AVAILABILITY_WITH_AGE_CHECK = 2;
+    // Не доступен
+    NOT_AVAILABLE = 3;
+  }
+
+  // TaxType справочник НДС
+  enum TaxType {
+    // неизвестная ставка или она отсутствует
+    TAX_TYPE_UNSPECIFIED = 0;
+    // "Без НДС"
+    TAX_TYPE_NO_VAT = 1;
+    // "0"
+    TAX_TYPE_VAT_0 = 2;
+    // "10"
+    TAX_TYPE_VAT_10 = 3;
+    // "20"
+    TAX_TYPE_VAT_20 = 4;
+    // "10/110"
+    TAX_TYPE_VAT_10_110 = 5;
+    // "20/120"
+    TAX_TYPE_VAT_20_120 = 6;
+    // "5"
+    TAX_TYPE_VAT_5 = 7;
+    // "7"
+    TAX_TYPE_VAT_7 = 8;
+    // "22"
+    TAX_TYPE_VAT_22 = 9;
+    // "22/122"
+    TAX_TYPE_VAT_22_122 = 10;
+  }
+
+  // Thermolability признак термолабильности
+  enum Thermolability {
+    // Не указано
+    THERMOLABILITY_UNSPECIFIED = 0;
+    // Термолабильный товар
+    THERMOLABILITY_TRUE = 1;
+    // Не термолабильный товар
+    THERMOLABILITY_FALSE = 2;
+  }
+}

@@ -1,0 +1,35 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+import "ecom.goods_catalog.goods.proto";
+
+// GoodsForPostCheckoutService Сервис получения товаров для postcheckout-bff
+service GoodsForPostCheckoutService {
+  // GetGoodsForPostCheckout
+  // observability:severity:high
+  rpc GetGoodsForPostCheckout(GetGoodsForPostCheckoutRequest) returns (GetGoodsForPostCheckoutReply) {}
+}
+
+message GetGoodsForPostCheckoutRequest {
+  repeated string goods = 1; // @gotags: validate:"required,lte=1000,dive,gc_good_limit"
+  // ID поставщика данных
+  int64 external_source_id = 2;// @gotags: validate:"omitempty,gte=0"
+}
+
+message GetGoodsForPostCheckoutReply {
+  repeated GetGoodForPostCheckoutReply goods = 1;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GetGoodForPostCheckoutReply {
+  string good = 1;
+  string image_url = 2;
+  bool for_adults = 3;
+  bool is_alcohol = 4;
+}

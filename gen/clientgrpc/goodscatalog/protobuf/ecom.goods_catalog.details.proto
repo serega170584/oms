@@ -1,0 +1,173 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+import "google/protobuf/struct.proto";
+
+// DetailsService Сервис ручек кешированной деталки
+service DetailsService {
+  // GetGoodsDetails Получение кешированной деталки товаров
+  // observability:severity:high
+  rpc GetGoodsDetails(GetGoodsDetailsRequest) returns (GetGoodsDetailsReply) {}
+
+  // GoodsDetailsClearCache Очистка кеша по товарам
+  // observability:severity:low
+  rpc GoodsDetailsClearCache(GoodsDetailsClearCacheRequest) returns (GoodsDetailsClearCacheReply) {}
+}
+
+message GetGoodsDetailsRequest {
+  repeated string goods = 1;      // @gotags: validate:"required_without=Codes,excluded_with=Codes,lte=1000"
+  repeated string properties = 2; // @gotags: validate:"lte=1000"
+  string external_source_code = 3 [deprecated = true]; // @gotags: validate:"gc_external_source_limit"
+  int64 external_source_id = 4;   // ID поставщика данных
+  repeated string codes = 5;      // @gotags: validate:"required_without=Goods,lte=250"
+  bool need_video = 6; // @gotags: validate:"omitempty"
+}
+
+// Возвращает массив GetGoodDetailsReply
+message GetGoodsDetailsReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated GoodsDetailsGoods goods = 1;
+}
+
+// Деталка отдельно взятого товара
+message GoodsDetailsGoods {
+  string goods_id = 1;
+  repeated GoodsDetailsProperty properties = 2;
+  GoodsDetailSystemProperty system_properties = 3;
+  GoodsDetailsMulticard multicard = 4;
+}
+
+// Мультикарточка товара
+message GoodsDetailsMulticard {
+  // FeatureViewType Тип отображения
+  enum FeatureViewType {
+    VIEW_TYPE_UNSPECIFIED = 0;
+    // Текст
+    VIEW_TYPE_TEXT = 1;
+    // Цвет
+    VIEW_TYPE_COLOR = 2;
+    // Изображения
+    VIEW_TYPE_IMAGE = 3;
+  }
+
+  // Признаки мультикарточки
+  message Feature {
+    // Символьный код
+    string code = 1;
+    // Признак схлопывания в листинге
+    bool is_collapsed_list = 2;
+    // Название признака
+    string name = 3;
+    // Тип отображения
+    FeatureViewType view_type = 4;
+    // Список вариантов товаров
+    repeated FeatureVariant variants = 5;
+  }
+
+  // Вариация признака
+  message FeatureVariant {
+    // Уникальный ID варианта (plastic,1l,bez_sahara)
+    string variant_id = 1;
+    // Заголовок
+    string title = 2;
+    // Значение варианта
+    string value = 3;
+    // Список артикулов товаров варианта
+    repeated string goods = 4;
+  }
+
+  // Текущее значение признака
+  message Value {
+    // Символьный код признака
+    string code = 1;
+    // ID варианта
+    string variant_id = 2;
+  }
+
+  // Товар мультикарточки
+  message Goods {
+    // Артикул
+    string goods_id = 1;
+    // Значения признаков
+    repeated Value values = 2;
+    // Код товара
+    string goods_code = 3;
+  }
+
+  // Наименование
+  string name = 1;
+  // Упорядоченный список признаков
+  repeated Feature features = 2;
+  // Текущее значение вариации признаков
+  repeated Value values = 3;
+  // Товары
+  repeated Goods goods = 4;
+}
+
+// Свойство товара
+message GoodsDetailsProperty {
+  string code = 1;
+  google.protobuf.Value value = 2;
+}
+
+// Системное свойство товара
+message GoodsDetailSystemProperty {
+  string name = 1;
+  string code = 2;
+  uint32 grammar = 3;
+  bool for_adults = 4;
+  repeated GoodsDetailImage images = 5;
+  bool need_recipe = 6;
+  bool need_passport = 7;
+  bool pickup_only = 8;
+  repeated string fsa_urls = 9; // ссылки на документы ГИС ФСА
+  repeated GoodsDetailImage catalog_images = 10;
+  bool active = 11;
+  OnlinePaymentAvailability online_payment_availability = 12;
+
+  // OnlinePaymentAvailability доступность товара для онлайн-оплаты
+  enum OnlinePaymentAvailability {
+    //  Не указано
+    UNSPECIFIED = 0;
+    // Доступен
+    AVAILABLE = 1;
+    // Доступен с подтверждением возраста
+    AVAILABILITY_WITH_AGE_CHECK = 2;
+    // Не доступен
+    NOT_AVAILABLE = 3;
+  }
+}
+
+// Изображение товара в деталке
+message GoodsDetailImage {
+  // MediaType Тип медиа-данных
+  enum MediaType {
+    UNSPECIFIED = 0;
+    IMAGE = 1;
+    VIDEO = 2;
+  }
+
+  uint32 sort = 1;
+  string url = 2;
+  MediaType type = 3;
+}
+
+message GoodsDetailsClearCacheRequest {
+  repeated string goods_ids = 1; // @gotags: validate:"omitempty,lte=300,dive,goods_id"
+}
+
+message GoodsDetailsClearCacheReply {
+  bool success = 1;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}

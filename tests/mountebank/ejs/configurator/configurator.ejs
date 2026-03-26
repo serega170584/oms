@@ -1,0 +1,37 @@
+{
+  "protocol": "http",
+  "port": 18768,
+  "recordRequests": true,
+  "name": "Configurator mock - unified scenarios",
+  "stubs": [
+    {
+      "predicates": [
+        {
+          "equals": {
+            "method": "GET",
+            "path": "/api/v1/out-config/get-config",
+            "query": {
+              "namespace": "project-oms"
+            }
+          }
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "statusCode": 200,
+            "headers": {
+              "Content-Type": "application/json"
+            },
+            "body": {
+              "config": {
+                "is_enabled_squash_cart_items_for_payment_request": false
+              },
+              "namespace": "project-oms"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

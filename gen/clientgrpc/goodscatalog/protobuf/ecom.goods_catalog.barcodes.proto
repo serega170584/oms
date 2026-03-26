@@ -1,0 +1,148 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// BarcodesService Сервис CRUD баркодов
+service BarcodesService {
+  // CreateBarcodes Добавить новые товары с баркодами
+  // observability:severity:low
+  rpc CreateBarcodes(CreateOrUpdateBarcodesRequest) returns (StatusBarcodesReply) {}
+
+  // CreateBarcodesDiff Добавить новые товары с баркодами с вычислением diff.
+  // observability:severity:low
+  // Вычисляет diff по баркодами и добавляет только новые
+  rpc CreateBarcodesDiff(CreateBarcodesDiffRequest) returns (StatusBarcodesReply) {}
+
+  // UpdateBarcodes Обновление баркодов по списку товаров
+  // observability:severity:low
+  rpc UpdateBarcodes(CreateOrUpdateBarcodesRequest) returns (StatusBarcodesReply) {}
+
+  // DeleteGoodsBarcodes Удаление баркодов по списку товаров и магазину
+  // observability:severity:low
+  rpc DeleteGoodsBarcodes(GoodsStoresBarcodesRequest) returns (StatusBarcodesReply) {}
+
+  // GetGoodsBarcodes Получение баркодов по товарам и магазину
+  // observability:severity:low
+  rpc GetGoodsBarcodes(GoodsStoresBarcodesRequest) returns (GoodsBarcodesReply) {}
+
+  // GetGoodsBarcodesV2 Получение баркодов c пагинацией и фильтрацией
+  // observability:severity:low
+  rpc GetGoodsBarcodesV2(GoodsStoresBarcodesV2Request) returns (GoodsBarcodesV2Reply) {
+    option deprecated = true; // используйте метод из сервиса goods-barcodes
+  }
+}
+
+message CreateOrUpdateBarcodeRequest {
+  string good_id = 1;
+  string store_id = 2;
+  repeated string barcodes = 3;
+}
+
+message CreateOrUpdateBarcodesRequest {
+  repeated CreateOrUpdateBarcodeRequest goods = 1;
+}
+
+message CreateBarcodeDiffRequest {
+  string good_id = 1;
+  repeated string barcodes = 2;
+}
+
+message CreateBarcodesDiffRequest {
+  string store_id = 1;
+  repeated CreateBarcodeDiffRequest goods = 2;
+}
+
+message GoodsStoresBarcodesRequest {
+  repeated GoodsStoreBarcodesRequest goods = 1;
+}
+
+message GoodsStoreBarcodesRequest {
+  string store_id = 1;
+  repeated string goods = 2;
+}
+
+// Возвращает массив GoodBarcodes
+message GoodsBarcodesReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated GoodBarcodes goods = 1;
+}
+
+// Возвращает товар и его список штрихкодов
+message GoodBarcodes {
+  string good_id = 1;
+  string store_id = 2;
+  repeated string barcodes = 3;
+}
+
+// Возвращает статус
+message StatusBarcodesReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  bool success = 1;
+}
+
+message GoodsStoresBarcodesV2Request {
+  GoodsBarcodesFilterV2 filter = 1; // @gotags: validate:"required"
+  GoodsBarcodesPaginationV2 pagination = 2;
+  GoodsBarcodesSortV2 sort = 3;
+}
+
+message GoodsBarcodesFilterV2 {
+  repeated string goods = 1; // @gotags: validate:"lte=1000,dive,gc_good_limit"
+  string barcode = 2; // @gotags: validate:"gc_barcode_limit"
+  string store = 3; // @gotags: validate:"required,gc_store_limit"
+}
+
+message GoodsBarcodesPaginationV2 {
+  int64 page = 1;
+  int64 size = 2;
+}
+
+message GoodsBarcodesSortV2 {
+  SortBy sort_by = 1;
+  SortDirection sort_direction = 2;
+
+  // SortBy список сортировки
+  enum SortBy {
+    SORT_BY_UNSPECIFIED = 0;
+    SORT_BY_BARCODE = 1;
+    SORT_BY_GOOD = 2;
+    SORT_BY_STORE = 3;
+  }
+
+  // SortDirection список направления сортировки
+  enum SortDirection {
+    SORT_DIRECTION_UNSPECIFIED = 0;
+    SORT_DIRECTION_ASC = 1;
+    SORT_DIRECTION_DESC = 2;
+  }
+}
+
+// Возвращает массив GoodBarcodesV2
+message GoodsBarcodesV2Reply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated GoodBarcodesV2 goods = 1;
+  int64 total = 2;
+}
+
+// Возвращает товар, магазин, список штрихкодов и последнию даду обновления
+message GoodBarcodesV2 {
+  string good_id = 1;
+  string store_id = 2;
+  repeated string barcodes = 3;
+  string updated_at = 4;
+}

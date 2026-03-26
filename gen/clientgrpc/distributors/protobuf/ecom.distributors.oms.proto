@@ -1,0 +1,88 @@
+syntax = "proto3";
+
+package ecom.distributors;
+
+import "google/protobuf/timestamp.proto";
+
+// DistributorsService
+service DistributorsService {
+  // CreateOrder создание заказа дистрибьютору.
+  rpc CreateOrder(CreateOrderRequest) returns (OrderReply);
+  // CancelOrder отмена заказа дистрибьютору.
+  rpc CancelOrder(CancelOrderRequest) returns (OrderReply);
+}
+
+// CreateOrderRequest запрос создания заказа дистрибьютору.
+message CreateOrderRequest {
+  // Идентификатор заказа Магнит
+  string order_id = 1; // @gotags: validate:"required"
+  // Тип дистрибьютора
+  // Например: PULS
+  string distributor_type = 2; // @gotags: validate:"required"
+  // Идентификатор ТО, в котором создан заказ
+  string store_code = 3; // @gotags: validate:"required"
+  // Корзина
+  repeated CartItem cart_items = 4; // @gotags: validate:"required"
+  // Покупатель
+  optional Customer customer = 5;
+  // Комментарий к заказу
+  optional string comment = 6;
+  // Дата и время оформления заказа клиентом
+  google.protobuf.Timestamp created_at = 7; // @gotags: validate:"required"
+  // Дата доставки заказа
+  google.protobuf.Timestamp delivery_date = 8; // @gotags: validate:"required"
+}
+
+message CartItemPrice {
+  // Базовая цена за единицу товара. В копейках
+  uint64 base = 1;
+  // Цена за единицу товара по каталогу (стоимость на витрине магазина). В копейках
+  uint64 action = 2;
+  // Цена за единицу товара после применения любого рода скидки ecom. В копейках
+  uint64 promo = 3;
+}
+
+
+// CartItem товар корзины.
+message CartItem {
+  // Артикул товара
+  string good_id = 1; // @gotags: validate:"required"
+  // Количество товара
+  uint64 quantity = 2; // @gotags: validate:"required"
+  // Цена
+  CartItemPrice price = 3; // @gotags: validate:"required"
+}
+
+// Клиент
+// Вопрос с данными клиента еще обсуждается
+// Отдавать наружу данные о наших клиентах не планируется, однако есть вопрос с интеграцией с Пульс
+message Customer {
+  // Адрес электронной почты
+  string email = 1;
+  // Номер телефона
+  string phone = 2;
+  // Имя Клиента
+  string name = 3;
+}
+
+// CancelOrderRequest запрос на отмену заказа дистрибьютору.
+message CancelOrderRequest {
+  // Идентификатор заказа Магнит
+  string order_id = 1; // @gotags: validate:"required"
+  // Тип дистрибьютора
+  // Например: PULS
+  string distributor_type = 2; // @gotags: validate:"required"
+  // Причина отмены заказа
+  string reason = 3; // @gotags: validate:"required"
+}
+
+// OrderReply ответ на вызовы CreateOrder, CancelOrder.
+message OrderReply {
+  // ERR_INFO_REASON коды ошибок для FailedPrecondition
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    ORDER_NOT_FOUND = 2;
+    INVALID_STATUS_TRANSITION = 3;
+  }
+}

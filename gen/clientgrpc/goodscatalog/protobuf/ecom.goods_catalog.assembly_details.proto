@@ -1,0 +1,152 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+import "google/protobuf/struct.proto";
+
+// AssemblyDetailsService Сервис деталки по товарам
+service AssemblyDetailsService {
+  // GetGoodDetails деталка товара по артикулу. Аналог метода ИМ api/catalog/products/details кроме plu и barcodes
+  // observability:severity:high
+  rpc GetGoodDetails(GetGoodDetailsRequest) returns (GetGoodDetailsReply) {}
+
+  // GetOfferDetails деталка оффера по артикулу и магазину. Возвращает plu и barcodes
+  // observability:severity:low
+  rpc GetOfferDetails(GetOfferDetailsRequest) returns (GetOfferDetailsReply) {}
+
+  // GetOfferDetailsByBarcode деталка оффера по ШК и магазину.
+  // observability:severity:high
+  // Аналогично методу ИМ api/v2/catalog/barcode/{barcode} по ШК получает артикулы и далее как в предыдущем методе
+  rpc GetOfferDetailsByBarcode(GetOfferDetailsByBarcodeRequest) returns (GetOfferDetailsReply) {}
+}
+
+// GetGoodDetailsRequest запрос деталки товара по артикулам
+message GetGoodDetailsRequest {
+  repeated string goods_ids = 1; // артикулы товаров
+  string store_id = 2;
+}
+
+// GetOfferDetailsRequest запрос деталки оффера по ШК и магазину
+message GetOfferDetailsRequest {
+  repeated string goods_ids = 1; // артикулы товаров
+  string store_id = 2;           // ID магазина
+}
+
+// GetOfferDetailsByBarcodeRequest запрос деталки оффера по ШК и магазину
+message GetOfferDetailsByBarcodeRequest {
+  string barcode = 1;  // ШК
+  string store_id = 2; // ID магазина
+}
+
+// GetGoodDetailsReply респонс деталки товара
+message GetGoodDetailsReply {
+  repeated GoodDetails goods = 1;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+// GetOfferDetailsReply респонс деталки товара
+message GetOfferDetailsReply {
+  repeated OfferDetails goods = 1;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+// GoodDetails деталка отдельного товара
+message GoodDetails {
+  string goods_id = 1;
+  string name = 2;
+  string short_name = 3;
+  string picture = 4;
+  TaxType tax_type = 5;
+  uint32 grammar = 6; // Grammar товара в граммах
+  GoodUnit unit = 7;
+  bool for_adults = 8;
+  bool is_marking = 9;
+  bool active = 10;
+  WarehouseType warehouse_type = 11;
+  GoodGroup tg20 = 12;
+  GoodGroup tg21 = 13;
+  GoodGroup tg22 = 14;
+  GoodGroup tg23 = 15;
+  GoodGroup tg24 = 16;
+  bool is_licensing = 17;
+  float width = 18;
+  float height = 19;
+  float depth = 20;
+  uint32 plu = 21;
+  string category_name = 22;
+  int64 bitrix_offer_id = 23;
+  repeated string barcodes = 24;
+  float gross_weight = 25;
+  uint32 shelf_life = 26;
+  string mark_group_guid = 27;
+  repeated GalleryImage gallery_images = 28;
+
+  // GalleryImage изображение товара в галерее
+  message GalleryImage {
+    int32 sort = 1;
+    string path = 2;
+  }
+
+  // GoodUnit варианты весовки товара - весовой или штучный
+  enum GoodUnit {
+    UNIT_UNSPECIFIED = 0;
+    UNIT_PIECE = 1;
+    UNIT_WEIGHT = 2;
+  }
+
+  // TaxType справочник НДС
+  enum TaxType {
+    // неизвестная ставка или она отсутствует
+    TAX_TYPE_UNSPECIFIED = 0;
+    // "Без НДС"
+    TAX_TYPE_NO_VAT = 1;
+    // "0"
+    TAX_TYPE_VAT_0 = 2;
+    // "10"
+    TAX_TYPE_VAT_10 = 3;
+    // "20"
+    TAX_TYPE_VAT_20 = 4;
+    // "10/110"
+    TAX_TYPE_VAT_10_110 = 5;
+    // "20/120"
+    TAX_TYPE_VAT_20_120 = 6;
+    // "5"
+    TAX_TYPE_VAT_5 = 7;
+    // "7"
+    TAX_TYPE_VAT_7 = 8;
+    // "22"
+    TAX_TYPE_VAT_22 = 9;
+    // "22/122"
+    TAX_TYPE_VAT_22_122 = 10;
+  }
+}
+
+// OfferDetails деталка отдельного оффера
+message OfferDetails {
+  string goods_id = 1;
+  uint32 plu = 2;
+  repeated string barcodes = 3;
+}
+
+// WarehouseType тип склада
+message WarehouseType {
+  string code = 1;
+  string name = 2;
+}
+
+// GoodGroup товарная группа МДМ
+message GoodGroup {
+  uint32 id = 1;
+  string code = 2;
+  string name = 3;
+}

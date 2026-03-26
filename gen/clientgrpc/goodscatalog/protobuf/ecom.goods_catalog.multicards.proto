@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// MulticardsService Сервис мультикарточек
+service MulticardsService {
+  // ClearCache сброс кэша мультикарточек
+  // observability:severity:low
+  rpc ClearCache(ClearCacheRequest) returns (ClearCacheReply) {}
+}
+
+message ClearCacheRequest {}
+
+message ClearCacheReply {
+  bool success = 1;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}

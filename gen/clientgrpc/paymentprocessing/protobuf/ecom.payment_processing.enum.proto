@@ -1,0 +1,46 @@
+syntax = "proto3";
+
+package ecom.payment_processing;
+
+// CurrencyEnum - поддерживаемый тип валюты.
+enum CurrencyEnum {
+  CURRENCY_UNSPECIFIED = 0;
+  // Рубли.
+  RUB = 1;
+  // Баллы. [NOT IMPLEMENTED]
+  POINT = 2;
+}
+
+// UnitEnum - поддерживаемые типы товара по кол-ву учету.
+enum UnitEnum {
+  UNIT_UNSPECIFIED = 0;
+  // Штуки.
+  APIECE = 1;
+  // Граммы.
+  WEIGHT = 2;
+}
+
+// TaxEnum процент налогообложения
+enum TaxEnum {
+  reserved 5, 6;
+  reserved "TAX_10_110", "TAX_20_120";
+
+  TAX_UNSPECIFIED = 0;
+  TAX_NO = 1;
+  TAX_0 = 2;
+  TAX_5 = 7;
+  TAX_7 = 8;
+  TAX_10 = 3;
+  TAX_20 = 4;
+  TAX_22 = 9;
+}
+
+// ClientEnum название клиента.
+enum ClientEnum {
+  CLIENT_UNSPECIFIED = 0;
+  CLIENT_OMS = 1;
+  CLIENT_SUBSCRIPTION = 2;
+  CLIENT_RTE = 3;
+  CLIENT_C2C = 4;
+  CLIENT_PROJECT_OMS = 5;
+}

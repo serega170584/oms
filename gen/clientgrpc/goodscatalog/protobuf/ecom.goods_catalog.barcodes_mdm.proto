@@ -1,0 +1,63 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// BarcodesMdmService Сервис CRUD баркодов mdm
+service BarcodesMdmService {
+  // CreateBarcodesMdm Добавить новые товары с баркодами
+  // observability:severity:low
+  rpc CreateBarcodesMdm(CreateOrUpdateBarcodesMdmRequest) returns (StatusBarcodesMdmReply) {}
+
+  // UpdateBarcodesMdm Обновление баркодов по списку товаров
+  // observability:severity:low
+  rpc UpdateBarcodesMdm(CreateOrUpdateBarcodesMdmRequest) returns (StatusBarcodesMdmReply) {}
+
+  // DeleteGoodsBarcodesMdm Удаление баркодов по списку товаров
+  // observability:severity:low
+  rpc DeleteGoodsBarcodesMdm(GoodsBarcodesMdmRequest) returns (StatusBarcodesMdmReply) {}
+
+  // GetGoodsBarcodesMdm Получение баркодов по товарам
+  // observability:severity:low
+  rpc GetGoodsBarcodesMdm(GoodsBarcodesMdmRequest) returns (GoodsBarcodesMdmReply) {}
+}
+
+message CreateOrUpdateBarcodeMdmRequest {
+  string good_id = 1;
+  repeated string barcodes = 2;
+}
+
+message CreateOrUpdateBarcodesMdmRequest {
+  repeated CreateOrUpdateBarcodeMdmRequest goods = 1;
+}
+
+message GoodsBarcodesMdmRequest {
+  repeated string goods = 1;
+}
+
+// Возвращает массив GoodBarcodes
+message GoodsBarcodesMdmReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated GoodBarcodesMdmReply goods = 1;
+}
+
+// Возвращает товар и его список штрихкодов
+message GoodBarcodesMdmReply {
+  string good_id = 1;
+  repeated string barcodes = 2;
+}
+
+// Возвращает статус
+message StatusBarcodesMdmReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  bool success = 1;
+}

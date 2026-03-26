@@ -1,0 +1,2 @@
+insert into dictionary_reasons (code, provider, description, category)
+values ('UAS_ORDER_CARD_PAYMENT_GO_TO_BY_CASH_FLOW', 'PROJECT-OMS', 'УАС: Заказ онлайн оплаты идет по пути оплаты на кассе', 'TECHNICAL');

@@ -1,0 +1,69 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// BffService Сервис ручек для BFF
+service BffService {
+  // GetGoodsBarcodes Получение ШК товаров с магазином и опциональным ШК c пагинацией и фильтрацией
+  // observability:severity:low
+  rpc GetGoodsBarcodes(BffGoodsBarcodesRequest) returns (BffGoodsBarcodesReply) {
+    option deprecated = true; // используйте метод из сервиса goods-barcodes
+  }
+}
+
+message BffGoodsBarcodesRequest {
+  BffGoodsBarcodesFilter filter = 1; // @gotags: validate:"required"
+  BffGoodsBarcodesPagination pagination = 2;
+  BffGoodsBarcodesSort sort = 3;
+}
+
+message BffGoodsBarcodesFilter {
+  repeated string goods = 1; // @gotags: validate:"lte=1000,dive,gc_good_limit"
+  string barcode = 2; // @gotags: validate:"gc_barcode_limit"
+  string store = 3; // @gotags: validate:"required,gc_store_limit"
+}
+
+message BffGoodsBarcodesPagination {
+  int64 page = 1;
+  int64 size = 2;
+}
+
+message BffGoodsBarcodesSort {
+  SortBy sort_by = 1;
+  SortDirection sort_direction = 2;
+
+  // SortBy список сортировки
+  enum SortBy {
+    SORT_BY_UNSPECIFIED = 0;
+    SORT_BY_BARCODE = 1;
+    SORT_BY_GOOD = 2;
+    SORT_BY_STORE = 3;
+  }
+
+  // SortDirection список направления сортировки
+  enum SortDirection {
+    SORT_DIRECTION_UNSPECIFIED = 0;
+    SORT_DIRECTION_ASC = 1;
+    SORT_DIRECTION_DESC = 2;
+  }
+}
+
+// Возвращает массив GoodsBarcodesForBff
+message BffGoodsBarcodesReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated BffGoodsBarcodes goods = 1;
+  int64 total = 2;
+}
+
+// Возвращает товар, магазин, список штрихкодов и последнию даду обновления
+message BffGoodsBarcodes {
+  string good_id = 1;
+  string store_id = 2;
+  repeated string barcodes = 3;
+  string updated_at = 4;
+}

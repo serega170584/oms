@@ -1,0 +1,78 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// OfferService
+service OfferService {
+  // GetOffer Получение PLU, Grammar, Barcode по ТО и списку товаров
+  // observability:severity:low
+  rpc GetOffer(OfferRequest) returns (OfferReply) {}
+  // BarcodesByStoreAndGoods Получение баркодов по товарам агрегированые из таблицы barcodes и barcodes_mdm
+  // observability:severity:low
+  rpc BarcodesByStoreAndGoods(BarcodesByStoresAndGoodsRequest) returns (BarcodesByStoreAndGoodsReply) {}
+  // Goods Получение артикла по баркоду
+  // observability:severity:low
+  rpc Goods(GoodsRequest) returns (GoodsReply) {}
+}
+
+message OfferRequest {
+  string store_id = 1;
+  repeated string goods = 2;
+}
+
+message OfferReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated Offer offers = 1;
+}
+
+message Offer {
+  string good_id = 1;
+  int32 grammar = 2;
+  repeated string barcodes = 3;
+  string plu = 4;
+}
+
+message GoodsRequest {
+  string store_id = 1;
+  string barcode = 2;
+}
+
+message GoodsReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated string goods = 1;
+}
+
+message BarcodesByStoresAndGoodsRequest {
+  repeated BarcodesByStoreAndGoodsRequest goods = 1;
+}
+
+message BarcodesByStoreAndGoodsRequest {
+  string store_id = 1;
+  repeated string goods = 2;
+}
+
+message BarcodesByStoreAndGoodsReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated BarcodesByStoreAndGood goods = 1;
+}
+
+message BarcodesByStoreAndGood {
+  string good_id = 1;
+  string store_id = 2;
+  repeated string barcodes = 3;
+}

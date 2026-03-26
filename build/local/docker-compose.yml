@@ -1,0 +1,151 @@
+services:
+  # контрейнеры постгрес
+  postgres:
+    image: "postgres:16"
+    restart: "no"
+    environment:
+      POSTGRES_USER: oms_service
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: oms_service
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER}" ]
+      interval: 5s
+      retries: 5
+      start_period: 30s
+      timeout: 10s
+  pgbouncer:
+    image: edoburu/pgbouncer
+    environment:
+      - DB_USER=oms_service
+      - DB_PASSWORD=postgres
+      - DB_HOST=postgres
+      - DB_NAME=oms_service
+      - POOL_MODE=transaction
+      - ADMIN_USERS=postgres,dbuser
+      - AUTH_TYPE=plain
+    ports:
+      - "5432:5432"
+    platform: linux/amd64
+    depends_on:
+      postgres:
+        condition: service_healthy
+  # камунда
+  camunda-db:
+    image: "postgres:16"
+    restart: "no"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -d $${POSTGRES_DB} -U $${POSTGRES_USER} -p 6432" ]
+      interval: 5s
+      retries: 5
+      start_period: 30s
+      timeout: 10s
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: process-engine
+    ports:
+      - "6432:6432"
+    command: -p 6432
+  camunda:
+    image: camunda/camunda-bpm-platform:run-7.22.0
+    restart: unless-stopped
+    healthcheck:
+      test: [ "CMD-SHELL", "curl", "-f", "http://localhost:8080/engine-rest/engine" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 1m
+    depends_on:
+      camunda-db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_DRIVER=org.postgresql.Driver
+      - DB_URL=jdbc:postgresql://camunda-db:6432/process-engine
+      - DB_USERNAME=postgres
+      - DB_PASSWORD=postgres
+      - WAIT_FOR=camunda-db:6432
+      - WAIT_FOR_TIMEOUT=200
+  # кафка
+  kafka:
+    image: confluentinc/cp-kafka:7.9.2-1-ubi8
+    container_name: kafka
+    ports:
+      - "29092:29092"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT_HOST://kafka:9092,PLAINTEXT://localhost:29092'
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:29093'
+      KAFKA_LISTENERS: 'CONTROLLER://:29093,PLAINTEXT_HOST://:9092,PLAINTEXT://:29092'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      CLUSTER_ID: '4L6g3nShT-eMCtK--X86sw'
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
+    healthcheck:
+      test: [ "CMD-SHELL", "kafka-broker-api-versions --bootstrap-server 127.0.0.1:9092" ]
+      interval: 5s
+      retries: 5
+      start_period: 30s
+      timeout: 10s
+  init-kafka:
+    image: confluentinc/cp-kafka:latest
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: [ '/bin/sh', '-c' ]
+    command: |
+      "
+      # blocks until kafka is reachable
+      kafka-topics --bootstrap-server kafka:9092 --list
+
+      echo -e 'Creating kafka topics'
+      kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic oms.order.update.v1 --replication-factor 1 --partitions 6
+      kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic oms.uas.async_request.v1 --replication-factor 1 --partitions 6
+      kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic uas_adapter.order.event.v1 --replication-factor 1 --partitions 6
+      kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic distributors.order.updated.v1 --replication-factor 1 --partitions 6
+      kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic payment_processing.order_payment.event.v2 --replication-factor 1 --partitions 6
+      kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic oms.return_order.update.v1 --replication-factor 1 --partitions 6
+      kafka-topics --bootstrap-server kafka:9092 --create --if-not-exists --topic delivery.order.event.v2 --replication-factor 1 --partitions 6
+
+      echo -e 'Successfully created the following topics:'
+      kafka-topics --bootstrap-server kafka:9092 --list
+      "
+  kafka-ui:
+    image: provectuslabs/kafka-ui
+    container_name: kafka-ui
+    ports:
+      - "8383:8383"
+    restart: always
+    environment:
+      - KAFKA_CLUSTERS_0_NAME=local
+      - KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS=kafka:9092
+      - SERVER_PORT=8383
+    depends_on:
+      kafka:
+        condition: service_healthy
+    links:
+      - kafka
+  prom-gateway:
+    image: prom/pushgateway
+    restart: "no"
+    hostname: prom-gateway
+    ports:
+      - "9091:9091"
+
+  mountebank:
+    image: mseremin/mountebank-grpc-mts:1.7
+    ports:
+      - "8081:8081"
+      - "18765:18765"
+      - "18766:18766"
+      - "18767:18767"
+      - "18768:18768"
+      - "18769:18769"
+      - "18770:18770"
+    command: "start --loglevel debug --port 8081"
+    volumes:
+      - ../../gen/clientgrpc:/gen/clientgrpc

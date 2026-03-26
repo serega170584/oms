@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// ImportGoodsService Сервис обновления товаров
+service ImportGoodsService {
+  // ImportGoods массив товаров для обновления
+  // observability:severity:low
+  // deprecated: реализация метода удалена
+  rpc ImportGoods(ImportGoodsRequest) returns (ImportGoodsReply) {}
+}
+
+message ImportGoodsRequest {
+  string service = 1; // сервис - express, dostavka, core_mm и т.д.
+  repeated ImportGoodRequest goods = 2;
+}
+
+message ImportGoodsReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  bool success = 1;
+  int64 saved_count = 2; // количество сохраненных товаров
+}
+
+// Свойства товара
+message ImportGoodRequest {
+  string service = 1; // Сервис - express, dostavka, core_mm и т.д.
+  string good = 2; // Артикул
+  string code = 3; // Символьный код
+  int64 bitrix_product_id = 4; // id товара в bitrix
+  int64 bitrix_offer_id = 5; // id офера в bitrix
+  string date_create = 6; // Дата создания
+  string name = 7; // Наименование
+  string short_name = 8; // Короткое наименование
+  string logistics_name = 9;
+  int64 order = 10;
+  string vendor_code = 11; // Код производителя
+  string currency_id = 12; // Валюта
+  string url = 13; // Ссылка
+  string picture = 14; // Ссылка на изображение
+  float weight = 15; // Вес в килограммах
+  int32 rto = 16; //
+  bool show_cpfc_block = 17; // Флаг отображения блока КБЖУ
+  string expiry = 18; // Срок годности
+  bool for_adults = 19; // Флаг товара для взрослых
+  string tax = 20; // НДС
+  string description = 21; // Описание
+  string description_manufacturer = 22; // Описание производителя
+  bool need_recipe = 23; // Флаг, нужен ли рецепт
+  repeated ImportGoodImageRequest images = 24; // Галерея изображений
+  repeated ImportGoodCategoryRequest categories = 25; // Категории
+  repeated ImportGoodParameterRequest parameters = 26; // Список параметров
+}
+
+message ImportGoodImageRequest {
+  string url = 1; // Ссылка на изображение
+  int64 order = 2; // Порядок отображения изображения
+}
+
+message ImportGoodCategoryRequest {
+  int64 id = 1; // id категории
+  bool main = 2; // Флаг главной категории
+}
+
+// Параметры товара
+message ImportGoodParameterRequest {
+  string value = 1; // Значение
+  string code = 2; // Символьныый код
+  string name = 3; // Наименование
+  string value_code = 4;
+  string group_name = 5;
+  string group_code = 6;
+}

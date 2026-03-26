@@ -1,0 +1,371 @@
+syntax = "proto3";
+
+package ecom.payment_processing;
+
+import "google/protobuf/timestamp.proto";
+
+import "ecom.payment_processing.cart.proto";
+import "ecom.payment_processing.enum.proto";
+import "ecom.payment_processing.payments.proto";
+import "ecom.payment_processing.pms_structs.proto";
+
+
+// PMSOrdersService работа с информацией об Оплате Заказа.
+// Содержит методы получения информации об Оплате Заказа.
+service PMSOrdersService {
+  // GetOrderStatusV2 возвращает текущий статус Оплаты Заказа.
+  // observability:severity:high
+  rpc GetOrderStatusV2(GetOrderStatusV2Request) returns (GetOrderStatusV2Reply);
+  // GetRefundStatusV2 возвращает текущий статус Возврата Заказа.
+  // observability:severity:high
+  rpc GetRefundStatusV2(GetRefundStatusV2Request) returns (GetRefundStatusV2Reply);
+  // GetOrderOperationV2 возвращает историческое состояние Оплаты Заказа.
+  // observability:severity:high
+  rpc GetOrderOperationV2(GetOrderOperationV2Request) returns (GetOrderOperationV2Reply);
+  // GetOrderOperationV3 возвращает историческое состояние Оплаты Заказа.
+  // observability:severity:high
+  rpc GetOrderOperationV3(GetOrderOperationV3Request) returns (GetOrderOperationV3Reply);
+  // GetOrderV2 возвращает полную информацию об Оплате Заказа.
+  // observability:severity:medium
+  rpc GetOrderV2(GetOrderV2Request) returns (GetOrderV2Reply);
+  // GetDepositOrderOperationV2ForRefund получить информацию об историческом состоянии депозита Оплаты Заказа по переданным параметрам
+  // observability:severity:medium
+  rpc GetDepositOrderOperationV2ForRefund(GetDepositOrderOperationV2ForRefundRequest) returns (GetOrderOperationV2Reply);
+  // GetDepositOrderOperationV3ForRefund получить информацию об историческом состоянии депозита Оплаты Заказа по переданным параметрам
+  // observability:severity:medium
+  rpc GetDepositOrderOperationV3ForRefund(GetDepositOrderOperationV3ForRefundRequest) returns (GetDepositOrderOperationV3ForRefundReply);
+}
+
+
+message GetOrderStatusV2Request {
+  // Номер заказа в системе потребителя.
+  string order_number = 1;  //@gotags: validate:"required"
+  // Тип потребителя.
+  ClientEnum client = 2;    //@gotags: validate:"required"
+}
+message GetOrderStatusV2Reply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    ORDER_NOT_FOUND = 2;
+  }
+
+  OrderStatusInfo order = 1;
+}
+
+
+message GetRefundStatusV2Request {
+  // Номер заказа в системе потребителя.
+  string order_number = 1;  //@gotags: validate:"required"
+  // Тип потребителя.
+  ClientEnum client = 2;    //@gotags: validate:"required"
+  // Номер возврата в системе потребителя.
+  string refund_number = 3; //@gotags: validate:"required"
+}
+message GetRefundStatusV2Reply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    ORDER_NOT_FOUND = 2;
+    REFUND_NOT_FOUND = 3;
+  }
+
+  RefundStatusInfo refund = 1;
+}
+
+
+message GetOrderOperationV2Request {
+  // ID операции заказа
+  string operation_id = 1; //@gotags: validate:"required"
+}
+message GetOrderOperationV2Reply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    ORDER_NOT_FOUND = 2;
+    ORDER_OPERATION_NOT_FOUND = 3;
+  }
+
+  OrderOperation operation = 1;
+  OrderV2 order = 2;
+  optional RefundV2 refund = 3;
+  repeated PaymentState payment_states = 4;
+  repeated Payment payments = 5;
+}
+
+
+message GetOrderOperationV3Request {
+  // ID операции заказа
+  string operation_id = 1; //@gotags: validate:"required"
+}
+message GetOrderOperationV3Reply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    ORDER_NOT_FOUND = 2;
+    ORDER_OPERATION_NOT_FOUND = 3;
+  }
+
+  message OrderOperation {
+    string id = 1;
+
+    // Тип операции с Оплатой заказа.
+    OperationTypeV2 type = 2;
+    // Статус операции с Оплатой заказа.
+    OperationStatusV2 status = 3;
+
+    // Сумма операции.
+    uint64 total_sum = 4;
+    // Товарные позиции заказа. Указываются в чеках и фин отчетности в ГК.
+    repeated ProductItem cart_items = 5;
+    // Услуги заказа. Указываются в чеках и фин отчетности в ГК.
+    Services services = 6;
+
+    // Время создания операции
+    google.protobuf.Timestamp created_at = 7;
+    // Время завершения операции
+    optional google.protobuf.Timestamp finished_at = 8;
+  }
+
+  message OrderV2 {
+    // Номер заказа в системе потребителя.
+    string order_number = 1;
+    // Тип потребителя.
+    ClientEnum client = 2;
+    // Вертикаль бизнеса. Для каждой вертикали может быть свой расчетный счет в банке и способ фискализации.
+    string source = 3;
+
+    string user_id = 4;
+    // Сумма захолдированных ДС
+    optional uint64 holded_amount = 5;
+    // Сумма списанных ДС
+    optional uint64 deposited_amount = 6;
+    // Сумма возвращенных ДС
+    optional uint64 refunded_amount = 7;
+
+    // Информация о заказе.
+    OrderInfo info = 8;
+  }
+
+  message PaymentState {
+    string payment_state_id = 1;
+    string payment_id = 2;
+    uint64 holded_amount = 3;    // Сумма захолдированных ДС
+    uint64 deposited_amount = 4; // Сумма списанных ДС
+    uint64 refunded_amount = 5;  // Сумма возвращенных ДС
+    PaymentStateEnum state = 6;
+    google.protobuf.Timestamp created_at = 7; // Время создания состояния
+
+    oneof transaction_detail {
+      TransactionDetail sber_detail = 8;           // Детальная информация об оплате от Сбера.
+      SbpTransactionDetail sbp_gazprom_detail = 9; // Детальная информация об оплате от Газпрома по СБП.
+      CertificateTransactionDetail certificate_detail = 10; // Детальная информация об оплате сертификатом.
+    }
+  }
+
+  message Payment {
+    string payment_id = 1;
+    PaymentWayEnum payment_way = 2;
+
+    google.protobuf.Timestamp created_at = 3;
+    google.protobuf.Timestamp holded_at = 4;    // Может быть пустым (невалидным)
+    google.protobuf.Timestamp deposited_at = 5; // Может быть пустым (невалидным)
+    google.protobuf.Timestamp canceled_at = 6;  // Может быть пустым (невалидным)
+  }
+
+  OrderOperation operation = 1;
+  OrderV2 order = 2;
+  repeated PaymentState payment_states = 3;
+  repeated Payment payments = 4;
+}
+
+
+message GetDepositOrderOperationV2ForRefundRequest {
+  // Номер заказа в системе потребителя.
+  string order_number = 1;  //@gotags: validate:"required"
+  // Тип потребителя.
+  ClientEnum client = 2;    //@gotags: validate:"required"
+}
+
+
+message GetDepositOrderOperationV3ForRefundRequest {
+  // Номер заказа в системе потребителя.
+  string order_number = 1;  //@gotags: validate:"required"
+  // Тип потребителя.
+  ClientEnum client = 2;    //@gotags: validate:"required"
+}
+message GetDepositOrderOperationV3ForRefundReply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    ORDER_NOT_FOUND = 2;
+    ORDER_OPERATION_NOT_FOUND = 3;
+  }
+
+  message OrderOperation {
+    string id = 1;
+
+    // Тип операции с Оплатой заказа.
+    OperationTypeV2 type = 2;
+    // Статус операции с Оплатой заказа.
+    OperationStatusV2 status = 3;
+
+    // Время создания операции
+    google.protobuf.Timestamp created_at = 4;
+    // Время завершения операции
+    optional google.protobuf.Timestamp finished_at = 5;
+  }
+
+  message PaymentState {
+    string payment_state_id = 1;
+    string payment_id = 2;
+    PaymentStateEnum state = 3;
+    google.protobuf.Timestamp created_at = 4; // Время создания состояния
+
+    oneof transaction_detail {
+      TransactionDetail sber_detail = 5;                   // Детальная информация об оплате от Сбера.
+      SbpTransactionDetail sbp_gazprom_detail = 6;         // Детальная информация об оплате от Газпрома по СБП.
+      CertificateTransactionDetail certificate_detail = 7; // Детальная информация об оплате сертификатом.
+    }
+  }
+
+  OrderOperation operation = 1;
+  repeated PaymentState payment_states = 3;
+}
+
+
+message GetOrderV2Request {
+  // Номер заказа в системе потребителя.
+  string order_number = 1;  //@gotags: validate:"required"
+  // Тип потребителя.
+  ClientEnum client = 2;    //@gotags: validate:"required"
+}
+message GetOrderV2Reply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    ORDER_NOT_FOUND = 2;
+  }
+
+  OrderV2 order = 1;
+}
+
+
+// =================================================================
+
+// OrderStatusInfo информация об текущем статусе Оплаты Заказа.
+message OrderStatusInfo {
+  // Номер заказа в системе потребителя.
+  string order_number = 1;
+  // Тип потребителя.
+  ClientEnum client = 2;
+  // Вертикаль бизнеса. Для каждой вертикали может быть свой расчетный счет в банке и способ фискализации.
+  string source = 3;
+  // Статус Оплаты Заказа
+  OrderStatusEnum status = 4;
+}
+
+
+// RefundStatusInfo информация о текущем статусе Возврата Заказа.
+message RefundStatusInfo {
+  // Номер заказа в системе потребителя.
+  string order_number = 1;
+  // Тип потребителя.
+  ClientEnum client = 2;
+  // Номер возврата в системе потребителя.
+  string refund_number = 3;
+  // Вертикаль бизнеса. Для каждой вертикали может быть свой расчетный счет в банке и способ фискализации.
+  string source = 4;
+  // Статус Возврата Заказа
+  RefundStatusEnumV2 status = 5;
+}
+
+
+// OrderV2 информация о Оплате Заказа.
+message OrderV2 {
+  // Номер заказа в системе потребителя.
+  string order_number = 1;
+  // Тип потребителя.
+  ClientEnum client = 2;
+  // Вертикаль бизнеса. Для каждой вертикали может быть свой расчетный счет в банке и способ фискализации.
+  string source = 3;
+  // Статус Оплаты Заказа
+  OrderStatusEnum status = 4;
+
+  string user_id = 5;
+  // Сумма Оплаты Заказа.
+  uint64 total_sum = 6;
+  // Сумма захолдированных ДС
+  optional uint64 holded_amount = 10;
+  // Сумма списанных ДС
+  optional uint64 deposited_amount = 11;
+  // Сумма возвращенных ДС
+  optional uint64 refunded_amount = 12;
+  // Товарные позиции заказа. Указываются в чеках и фин отчетности в ГК.
+  repeated ProductItem cart_items = 7;
+  // Услуги заказа. Указываются в чеках и фин отчетности в ГК.
+  Services services = 8;
+
+  // Информация о заказе.
+  OrderInfo info = 9;
+}
+
+
+// RefundV2 информация об Возврата Заказа.
+message RefundV2 {
+  // Номер возврата в системе потребителя.
+  string refund_number = 1;
+  // Номер заказа в системе потребителя.
+  string order_number = 2;
+  // Тип потребителя.
+  ClientEnum client = 3;
+
+
+  // Сумма операции.
+  uint64 total_sum = 4;
+  // Статус Возврата Заказа
+  RefundStatusEnumV2 status = 5;
+
+  // Товарные позиции заказа. Указываются в чеках и фин отчетности в ГК.
+  repeated ProductItem cart_items = 6;
+  // Услуги заказа. Указываются в чеках и фин отчетности в ГК.
+  Services services = 7;
+
+  // Время операции Возврата Заказа. Может быть пустым.
+  optional google.protobuf.Timestamp refunded_at = 8;
+}
+
+
+// OrderState информация об операции с Оплатой Заказа.
+message OrderOperation {
+  string id = 1;
+  // Номер заказа в системе потребителя.
+  string order_number = 2;
+  // Тип потребителя.
+  ClientEnum client = 3;
+  // Номер возврата в системе потребителя.
+  optional string refund_number = 4;
+
+  // Тип операции с Оплатой заказа.
+  OperationTypeV2 type = 5;
+  // Статус операции с Оплатой заказа.
+  OperationStatusV2 status = 6;
+
+  // Сумма операции.
+  uint64 total_sum = 7;
+  // Товарные позиции заказа. Указываются в чеках и фин отчетности в ГК.
+  repeated ProductItem cart_items = 8;
+  // Услуги заказа. Указываются в чеках и фин отчетности в ГК.
+  Services services = 9;
+
+  // Время создания операции
+  google.protobuf.Timestamp created_at = 10;
+  // Время завершения операции
+  optional google.protobuf.Timestamp finished_at = 11;
+}

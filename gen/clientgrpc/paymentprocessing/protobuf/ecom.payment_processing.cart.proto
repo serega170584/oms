@@ -1,0 +1,267 @@
+syntax = "proto3";
+
+package ecom.payment_processing;
+
+import "google/protobuf/timestamp.proto";
+
+import "ecom.payment_processing.enum.proto";
+import "ecom.payment_processing.price.proto";
+
+// Товарная позиция для создания товара в payment-processing.
+// Позиция считается уникальной по связке: good_id + identifier + marking.cis
+// Два последних поля могут быть не заполнены - тогда уникальный товар будет считаться только по good_id.
+message CartItem {
+  reserved 4, 14, 15;
+  reserved "cis", "markings", "supplier_inn";
+
+  // ID товара.
+  string good_id = 1; //@gotags: validate:"required"
+  // Наименование позиции. Используется в чеках.
+  string name = 2;    //@gotags: validate:"required"
+  // Для APIECE = кол-во штук.
+  // Для WEIGHT = вес в граммах.
+  uint64 qnty = 3;    //@gotags: validate:"required"
+  // Тип товара по кол-ву учету.
+  UnitEnum unit = 5;
+  // Цена за единицу товара со скидкой по каталогу в копейках, если весовой товар то цена за 1кг.
+  Price action_price = 6; //@gotags: validate:"required"
+  // Цена продажи за единицу товара в копейках (со всеми скидками), если весовой то цена за 1кг.
+  Price sale_price = 7;   //@gotags: validate:"required"
+  // Тип НДС.
+  TaxEnum tax_type = 8;
+  // Список примененных акций. Используется в соусе.
+  repeated Discount discounts = 9;
+  // Пометка акцизного товара.
+  bool is_excis = 10;
+  // Пометка маркированного товара.
+  bool is_marking = 11;
+  // Пометка лекарственного препарата.
+  bool is_medicine = 18;
+  // Суммарная цена за товар с учетом всех скидок. Вычисляется как:
+  // - Для APIECE: qnty * sale_price
+  // - Для WEIGHT: math.Round((qnty / 1000) * sale_price)
+  Price total_sale_price = 12;
+  // Объект маркировки.
+  optional Marking marking = 13;
+  // Уникальный номер группы товаров. НЕОБЯЗАТЕЛЬНЫЙ.
+  // Может повторяться для товаров-модификаторов, и/или для товаров из комбо-набора.
+  // - Для обычного товара -- уникальное значение или можно НЕ указывать (тогда уникальность только по good_id + cis).
+  // - Для товара с модификаторами -- товар и все модификаторы должны иметь одинаковый identifier.
+  // - Для комбо набора -- все товары из комбо должны иметь одинаковый identifier.
+  optional string identifier = 16;
+  // Данные поставщика платежного агента.
+  optional Supplier supplier = 17;
+}
+
+// Данные маркировки товара.
+message Marking {
+  reserved 4;
+  reserved "qnty";
+
+  // Код маркировки «Честного знака». Если указан, то кол-во должно быть равно 1 (qnty=1).
+  string cis = 1; //@gotags: validate:"required"
+  // Идентификатор запроса на проверку маркировки
+  optional string validation_request_id = 2;
+  // Экземпляр базы данных, на которой проводили проверку марок оффлайн
+  optional string inst = 5;
+  // Версия базы данных, на которой проводили проверку марок оффлайн
+  optional string ver = 6;
+  // Время запроса на проверку маркировки
+  optional google.protobuf.Timestamp validation_request_timestamp = 3;
+}
+
+// Данные поставщика платежного агента.
+message Supplier {
+  // Наименование поставщика.
+  string name = 1; //@gotags: validate:"required"
+  // ИНН поставщика.
+  string inn = 2;  //@gotags: validate:"required"
+  // Телефон поставщика.
+  optional string phone = 3;
+}
+
+message Discount {
+  // Размер скидки.
+  uint64 discount_amount = 1;
+  // Тип скидки (в лояльности захардкожено должно быть).
+  string discount_type = 2;
+}
+
+// Доставка
+message Delivery {
+  reserved 1, 2;
+  reserved "good_id", "name";
+
+  // Цена в копейках.
+  Price price = 3;      //@gotags: validate:"required"
+  // Тип НДС.
+  optional TaxEnum tax_type = 4;
+  // Данные поставщика.
+  optional Supplier supplier = 5;
+}
+
+// Services - услуги, доставка, сервисный сбор, пакеты, все пойдет сюда.
+message Services {
+  // Доставка.
+  Price delivery = 1 [deprecated = true];
+  // Подписка.
+  optional Subscription subscription = 2;
+  // Сервисный сбор.
+  optional ServiceFee service_fee = 3;
+  // Сборка и упаковка.
+  optional Assembly assembly = 4;
+  // Услуга подачи курьера.
+  optional Courier courier = 5;
+  // Доставка V2 (с указанием дополнительных данных).
+  optional Delivery delivery_v2 = 6;
+}
+
+
+// Товарная позиция для возврата товара в payment-processing.
+// Процессинг сам выбирает какой маркированный товар вернуть.
+// Пример. Корзина:
+//  - Молоко, марка=1, good_id=1, qnty=1
+//  - Молоко, марка=2, good_id=1, qnty=1
+//  - Молоко, без марки, good_id=1, qnty=2
+// Вернуть товар без марки:
+//  - good_id=1
+//  - qnty=1
+//  - markings=nil
+// Вернуть товар c маркой:
+//  - good_id=1
+//  - qnty=1
+//  - markings=[ qnty=1; ]
+message CartItemForRefundV2 {
+  // ID товара.
+  string good_id = 1; //@gotags: validate:"required"
+  // Количество товара которое нужно вернуть. Необходимо для фискализации чека
+  // Для APIECE = кол-во штук
+  // Для WEIGHT = вес в граммах
+  uint64 qnty = 2;    //@gotags: validate:"required"
+  // Сумма возврата за товар. Будет указана в чеке.
+  uint64 refund_amount = 3;
+  // Размер скидки которую необходимо вычесть из товара. Используется в соусе для отчетности Магнита.
+  repeated Discount discounts = 4;
+  // Список маркировок. 1 условный пакет/упаковка = 1 маркировка.
+  // Если в заказе два пакета 600гр и 800гр, то должно быть два Marking.
+  // Если будет промаркирован только один пакет 600гр, весь остаток будет считаться без марки.
+  // Для штучных товаров логика такая же.
+  repeated MarkingRefund markings = 5;
+  // Уникальный номер группы товаров. НЕОБЯЗАТЕЛЬНЫЙ.
+  // !!! Указывается для товара, у которого нет маркировки !!!
+  // !!! Для маркированных товаров указывать надо в markings.identifier !!!
+  // Может повторяться для товаров-модификаторов, и/или для товаров из комбо-набора.
+  // - Для обычного товара -- следует указать, какую именно позицию возвращать. Или можно НЕ указывать (тогда уникальность только по good_id + cis).
+  // - Для товара с модификаторами -- товар и все модификаторы должны присутствовать под одинаковым identifier.
+  // - Для комбо набора -- все товары из комбо должны присутствовать под одинаковым identifier.
+  optional string identifier = 6;
+}
+
+message MarkingRefund {
+  reserved 7;
+  reserved "marking";
+
+  // Кол-во промаркированного товара (одной маркой).
+  // Для весовых товаров граммы.
+  uint64 qnty = 1; //@gotags: validate:"required"
+  // Общая сумма.
+  uint64 total_sum = 2;
+  // Список примененных акций.
+  repeated Discount discounts = 3;
+  // Уникальный номер группы товаров. НЕОБЯЗАТЕЛЬНЫЙ.
+  // Может повторяться для товаров-модификаторов, и/или для товаров из комбо-набора.
+  // - Для обычного товара -- следует указать, какую именно позицию возвращать.
+  // - Для товара с модификаторами -- товар и все модификаторы должны присутствовать под одинаковым identifier.
+  // - Для комбо набора -- все товары из комбо должны присутствовать под одинаковым identifier.
+  optional string identifier = 6;
+  // Код маркировки «Честного знака».
+  optional string cis = 8;
+}
+
+// Товарная позиция в системе payment-processing.
+message ProductItem {
+  reserved 13;
+  reserved "supplier_inn";
+
+  // Используется в соусе.
+  string good_id = 1;
+  // Используется в фискализации.
+  string name = 2;
+  // Для APIECE = кол-во штук
+  // Для WEIGHT = вес в граммах
+  // Используется в фискализации, соусе
+  uint64 qnty = 3;
+  // Тип товара по кол-ву учету. Используется в фискализации, соусе.
+  UnitEnum unit = 4;
+  // Цена за единицу товара со скидкой по каталогу в копейках, если весовой товар то цена за 1кг.
+  // Используется в соусе.
+  Price action_price = 5;
+  // Цена продажи за единицу товара в копейках (со всеми скидками), если весовой то цена за 1кг.
+  // Используется в фискализации, соусе.
+  Price sale_price = 6;
+  // Суммарная цена за товар с учетом всех скидок.
+  // Используется в фискализации, соусе.
+  Price total_sale_price = 7;
+  // Тип НДС. Используется в фискализации, соусе.
+  TaxEnum tax_type = 8;
+  // Список примененных акций. Используется в соусе.
+  repeated Discount discounts = 9;
+  // Пометка акцизного товара. Используется в фискализации.
+  bool is_excis = 10;
+  // Пометка маркированного товара. Используется в фискализации.
+  bool is_marking = 11;
+  // Пометка лекарственного препарата.
+  bool is_medicine = 16;
+  // Объект маркировки. Используется в фискализации, соусе.
+  optional Marking marking = 12;
+  // Уникальный номер группы товаров.
+  // Может повторяться для товаров-модификаторов, и/или для товаров из комбо-набора.
+  optional string identifier = 14;
+  // Данные поставщика платежного агента. Используется в фискализации.
+  optional Supplier supplier = 15;
+}
+
+// Подписка.
+message Subscription {
+  // ID товара.
+  string good_id = 1; //@gotags: validate:"required"
+  // Наименование подписки. Используется в чеках.
+  string name = 2;    //@gotags: validate:"required"
+  // Цена подписки в копейках.
+  Price price = 3;    //@gotags: validate:"required"
+  // Тип НДС.
+  TaxEnum tax_type = 4;
+}
+
+// Сервисный сбор.
+message ServiceFee {
+  reserved 1, 2;
+  reserved "good_id", "name";
+
+  // Цена в копейках.
+  Price price = 3; //@gotags: validate:"required"
+  // Тип НДС.
+  optional TaxEnum tax_type = 4;
+}
+
+// Сборка и упаковка.
+message Assembly {
+  reserved 1, 2;
+  reserved "good_id", "name";
+
+  // Цена в копейках.
+  Price price = 3; //@gotags: validate:"required"
+  // Тип НДС.
+  optional TaxEnum tax_type = 4;
+}
+
+// Услуга подачи курьера.
+message Courier {
+  reserved 1, 2;
+  reserved "good_id", "name";
+
+  // Цена в копейках.
+  Price price = 3; //@gotags: validate:"required"
+  // Тип НДС.
+  optional TaxEnum tax_type = 4;
+}

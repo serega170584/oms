@@ -1,0 +1,174 @@
+syntax = "proto3";
+
+package ecom.payment_processing;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+import "ecom.payment_processing.cart.proto";
+import "ecom.payment_processing.enum.proto";
+
+
+// PaymentProcessingService работа с платежами в рамках заказа
+//
+// InvalidArgument Code = 3 - не требует ретраев
+// NotFound Code = 5 - не требует ретраев
+// FailedPrecondition Code = 9 - не требует ретраев
+// Unavailable Code = 14 - в данный момент операция недоступна, следует повторить позже.
+// Все остальные GRPC ошибки требуют ретраев так как не предусмотрены бизнес логикой
+service PaymentProcessingService {
+  // Create запрос на создание платежа (создать оплату)
+  // observability:severity:high
+  rpc Create(CreateRequest) returns (ActionReply);
+  // Deposit запрос на завершение платежа (подтвердить оплату)
+  // observability:severity:high
+  rpc Deposit(DepositRequest) returns (ActionReply);
+  // DepositRaw запрос на завершение платежа (подтвердить оплату) без обновления суммы и корзины
+  // observability:severity:high
+  rpc DepositRaw(DepositRawRequest) returns (ActionReply);
+  // CreateAndDeposit запрос на создание платежа и его немедленное подтверждение
+  // observability:severity:high
+  rpc CreateAndDeposit(CreateRequest) returns (ActionReply);
+  // RefundV2 запрос на возврат денежных средств (после списания). С поддержкой маркированных товаров
+  // observability:severity:high
+  rpc RefundV2(RefundV2Request) returns (ActionReply);
+  // Cancel запрос на отмену/возврат платежа (до списания/после списания)
+  // - Только захолдировали ДС - они будут расхолдированны.
+  // - Списали ДС - они будут возвращены в полном объеме. Если до этого были возвраты, вернется весь остаток
+  // observability:severity:high
+  rpc Cancel(CancelRequest) returns (ActionReply);
+}
+
+message Options {
+  // Задержка для выполнения задачи.
+  // Сам запрос выполнится сразу, а внутренняя задача на Create/Deposit/Refund будет выполнена через переданное время.
+  optional google.protobuf.Duration delay = 1;
+  // Флаг пропуска процесса Смены способа оплаты, если холдирование не было завершено успешно.
+  // Работает только для двухстадийных платежей (Hold + Deposit).
+  optional bool disable_change_payment_method = 2;
+}
+
+message CreateRequest {
+  reserved 1;
+  reserved "idempotency_key";
+
+  optional Options options = 999;
+
+  string order_id = 2;                            //@gotags: validate:"required"
+  ClientEnum client = 13;                         //@gotags: validate:"required"
+  uint64 total_sum = 3;                           //@gotags: validate:"required"
+  string user_id = 4;                             //@gotags: validate:"required"
+  string email = 5;                               //@gotags: validate:"omitempty,email"
+  string phone = 6;                               //@gotags: validate:"required,phone"
+  google.protobuf.Timestamp order_created_at = 7; //@gotags: validate:"required"
+  string payment_method_id = 8;                   //@gotags: validate:"required,uuid"
+  string store_code = 9;                          //@gotags: validate:"required"
+  // Вертикаль бизнеса. Для каждой вертикали может быть свой расчетный счет в банке и способ фискализации.
+  // Доступные значения:
+  //  - EXPRESS
+  //  - DOSTAVKA
+  //  - COSMETIC
+  //  - RTE
+  //  - SUBSCRIPTION
+  //  - C2C
+  string source = 10;                             //@gotags: validate:"required"
+  // Товары за которые захолдировали дс
+  repeated CartItem cart_items = 11;              //@gotags: validate:"required_without=Services,omitempty,dive"
+  // Услуги за которые захолдировали дс
+  Services services = 12;                         //@gotags: validate:"required_without=CartItems"
+}
+
+message DepositRequest {
+  reserved 1;
+  reserved "idempotency_key";
+
+  optional Options options = 999;
+
+  string order_id = 2;              //@gotags: validate:"required"
+  ClientEnum client = 6;            //@gotags: validate:"required"
+  // Сумма списания, в банк уходит именно эта сумма
+  uint64 total_sum = 3;             //@gotags: validate:"required"
+  // Товары за которые списали дс, будут указаны в чеке
+  repeated CartItem cart_items = 4; //@gotags: validate:"required_without=Services,omitempty,dive"
+  // Услуги за которые списали дс, будут указаны в чеке
+  Services services = 5;            //@gotags: validate:"required_without=CartItems"
+}
+
+message DepositRawRequest {
+  optional Options options = 999;
+
+  string order_id = 1;    //@gotags: validate:"required"
+  ClientEnum client = 2;  //@gotags: validate:"required"
+}
+
+message CancelRequest {
+  reserved "idempotency_key", "total_sum", "cart_items", "services";
+  reserved 1, 3, 4, 5;
+
+  optional Options options = 999;
+
+  string order_id = 2; //@gotags: validate:"required"
+  ClientEnum client = 6; //@gotags: validate:"required"
+}
+
+message RefundV2Request {
+  reserved "idempotency_key";
+  reserved 1;
+
+  optional Options options = 999;
+
+  string order_id = 2;                            //@gotags: validate:"required"
+  ClientEnum client = 7;                          //@gotags: validate:"required"
+  // Идентификатор возврата, если присылать один и тот же то в ответе будет всегда результат предыдущей операции
+  string refund_id = 6;                           //@gotags: validate:"required"
+  // Сумма возврата
+  uint64 total_sum = 3;                           //@gotags: validate:"required"
+  // Товары за которые проводим возврат дс, будут указаны в чеке
+  repeated CartItemForRefundV2 cart_items = 4;    //@gotags: validate:"dive"
+  // Услуги за которые проводим возврат дс, будут указаны в чеке
+  Services services = 5;
+}
+
+message ActionReply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    TRANSITION_NOT_ALLOWED = 2;
+    PAYMENT_METHOD_NOT_FOUND = 3;
+    PAYMENT_METHOD_NOT_AVAILABLE = 4;
+    PAYMENT_NOT_FOUND = 5;
+    REFUND_ALREADY_EXIST = 6;
+    PAYMENT_CART_NOT_FOUND = 7;
+  }
+
+  string order_number = 1;
+  string payment_id = 2;
+  OrderPaymentTransition transition = 3;
+  // Актуальный статус перехода, может быть в работе тк банковские транзакции асинхронны
+  OrderPaymentTransitionStatus transition_status = 4;
+  optional string refund_id = 5;
+
+  // Флаг, что задача была добавлена на исполнение. Используется для тестирования.
+  optional bool skip_enqueue = 1000;
+}
+
+// OrderPaymentTransition
+enum OrderPaymentTransition {
+  ORDER_PAYMENT_TRANSITION_UNSPECIFIED = 0;
+  TO_CREATED = 1;
+  TO_DEPOSITED = 2;
+  TO_CANCELED = 3;
+  TO_REFUNDED = 4;
+}
+
+// OrderPaymentTransitionStatus
+enum OrderPaymentTransitionStatus {
+  ORDER_PAYMENT_TRANSITION_STATUS_UNSPECIFIED = 0;
+  // Задача выполнена успешно. Терминальный статус
+  SUCCESSFUL = 1;
+  // Задачу не удалось выполнить. Терминальный статус
+  FAILED = 2;
+  // Задача в работе
+  IN_PROGRESS = 3;
+}

@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+import "google/protobuf/struct.proto";
+
+// UserGeneratedContendService сервис данных по товару, сформированных контентом
+service UserGeneratedContendService {
+  // GetProjectData
+  // observability:severity:high
+  rpc GetProjectData(GetProjectDataRequest) returns (GetProjectDataReply) {}
+}
+
+// GetProjectDataRequest
+message GetProjectDataRequest {
+  repeated string goods_ids = 1; // @gotags: validate:"lte=1000,dive,gc_good_limit"
+}
+
+// GetProjectDataReply
+message GetProjectDataReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated ProjectData goods = 1;
+}
+
+message ProjectData {
+  string good_id = 1; // идентификатор товара
+  bool is_not_medicinal = 2; // не является лекарством
+}

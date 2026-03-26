@@ -1,0 +1,220 @@
+syntax = "proto3";
+
+package ecom.payment_processing;
+
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+
+import "ecom.payment_processing.cart.proto";
+import "ecom.payment_processing.enum.proto";
+import "ecom.payment_processing.payment_processing.proto";
+import "ecom.payment_processing.pms_structs.proto";
+
+
+// PMSService работа с Оплатой Заказа.
+// Содержит в себе методы работы с Оплатой заказа. Поддерживает одностадийные и двухстадийные платежи.
+// Доступны несколько оплат. Уникальность поддерживается только по типу оплаты. То есть нельзя указать 2 способа оплаты через одну и туже банк. карту.
+//
+// Доступна поддержка Идемпотентности по связке order_number + client.
+// Для возвратов order_number + refund_number + client.
+//
+// Поддержка ретраев запросов, если код ошибки не говорит обратное:
+// - InvalidArgument Code = 3 - не требует ретраев.
+// - NotFound Code = 5 - не требует ретраев.
+// - FailedPrecondition Code = 9 - не требует ретраев.
+// - Unavailable Code = 14 - в данный момент операция недоступна, следует повторить позже.
+service PMSService {
+  // HoldV2 инициализирует создание Оплаты заказа. Обрабатывает запрос и создает задачу(и) на холдирование.
+  // observability:severity:high
+  rpc HoldV2(HoldV2Request) returns (ActionV2Reply);
+  // DepositV2 инициализирует завершение Оплаты заказа. Обрабатывает запрос и создает задачу(и) на списание в счет холда.
+  // observability:severity:high
+  rpc DepositV2 (DepositV2Request) returns (ActionV2Reply);
+
+  // HoldAndDepositV2 инициализирует оплату Заказа. Обрабатывает запрос и создает задачу(и) на списание.
+  // observability:severity:high
+  rpc HoldAndDepositV2 (HoldV2Request) returns (ActionV2Reply);
+
+  // CancelV2 инициализирует отмену холдирования/полный возврат Оплаты заказа.
+  // Обрабатывает запрос и создает задачу(и) на расхолд/полный возврат.
+  // observability:severity:high
+  rpc CancelV2 (CancelV2Request) returns (ActionV2Reply);
+  // RefundV3 инициализирует Возврат заказа. Обрабатывает запрос и создает задачу(и) на возврат.
+  // observability:severity:high
+  rpc RefundV3 (RefundV3Request) returns (ActionV2Reply);
+
+
+  // HoldUpdateV2 инициализирует обновление Оплаты заказа. Обрабатывает запрос и создает задачу(и) на обновление оплат.
+  // [NOT IMPLEMENTED]
+  // observability:severity:high
+  // rpc HoldUpdateV2 (HoldUpdateV2Request) returns (ActionV2Reply);
+}
+
+// PaymentInfo данные об способе оплаты заказа.
+message PaymentInfo {
+  // PaymentMethod -- привязка банк. карты, sberpay или СБП из payment-methods.
+  message PaymentMethod {
+    // Уникальный идентификатор способа оплаты.
+    // Пример: 01961ad9-066d-71ea-9435-41fe8874e700
+    string payment_method_id = 1; //@gotags: validate:"required"
+  }
+
+  // Certificate -- подарочный сертификат. [NOT IMPLEMENTED]
+  message Certificate {
+    // payment_certificate_id -- привязка подарочного сертификата из payment-certificates (methods).
+    // Пример: 019831cd-f671-706c-a7b9-5a10472395f7
+    string payment_certificate_id = 1; //@gotags: validate:"required"
+    // Уникальный штрихкод сертификата.
+    // Пример: CTB02838F4089D92
+    optional string barcode = 2;
+    // Уникальный ID привязки сертификата к заказу. Должен совпадать с тем, что указывается в checkout'e.
+    optional string binding_id = 3;
+  }
+
+  PaymentMethod payment_method = 1; //@gotags: validate:"required"
+  optional Certificate certificate = 2;
+}
+
+message HoldV2Request {
+  optional Options options = 1000;
+
+  // Номер заказа в системе потребителя.
+  string order_number = 1;  //@gotags: validate:"required"
+  // Тип потребителя.
+  ClientEnum client = 2;    //@gotags: validate:"required"
+  // Вертикаль бизнеса. Для каждой вертикали может быть свой расчетный счет в банке и способ фискализации.
+  // Доступные значения:
+  //  - EXPRESS
+  //  - DOSTAVKA
+  //  - COSMETIC
+  //  - RTE
+  //  - SUBSCRIPTION
+  //  - C2C
+  string source = 3;        //@gotags: validate:"required"
+
+  string user_id = 4;       //@gotags: validate:"required"
+  // Сумма Оплаты Заказа.
+  uint64 total_sum = 5;             //@gotags: validate:"required"
+  // Товарные позиции заказа. Указываются в чеках и фин отчетности в ГК.
+  repeated CartItem cart_items = 6; //@gotags: validate:"required_without=Services,omitempty,dive"
+  // Услуги заказа. Указываются в чеках и фин отчетности в ГК.
+  Services services = 7;            //@gotags: validate:"required_without=CartItems"
+  // Информация о заказе. Используется в чеках и фин отчетности в ГК.
+  OrderInfo order_info = 8;         //@gotags: validate:"required"
+
+  // Оплаты по заказу.
+  PaymentInfo payments = 9;  //@gotags: validate:"required"
+}
+
+
+
+/*message HoldUpdateV2Request {
+  optional Options options = 1000;
+
+  // Номер заказа в системе потребителя.
+  string order_number = 1;  //@gotags: validate:"required"
+  // Тип потребителя.
+  ClientEnum client = 2;    //@gotags: validate:"required"
+
+  // Сумма Оплаты.
+  uint64 total_sum = 3;             //@gotags: validate:"required"
+  // Товарные позиции заказа. Указываются в чеках и фин отчетности в ГК.
+  repeated CartItem cart_items = 4; //@gotags: validate:"required_without=Services,omitempty,dive"
+  // Услуги заказа. Указываются в чеках и фин отчетности в ГК.
+  Services services = 5;            //@gotags: validate:"required_without=CartItems"
+}*/
+
+// UpdatedCart Обновленная корзина
+message UpdatedCart {
+  // Сумма Оплаты Заказа.
+  uint64 total_sum = 1;             //@gotags: validate:"required"
+  // Товарные позиции заказа. Указываются в чеках и фин отчетности в ГК.
+  repeated CartItem cart_items = 2; //@gotags: validate:"required_without=Services,omitempty,dive"
+  // Услуги заказа. Указываются в чеках и фин отчетности в ГК.
+  Services services = 3;            //@gotags: validate:"required_without=CartItems"
+}
+
+message DepositV2Request {
+  optional Options options = 1000;
+
+  // Номер заказа в системе потребителя.
+  string order_number = 1;  //@gotags: validate:"required"
+  // Тип потребителя.
+  ClientEnum client = 2;    //@gotags: validate:"required"
+
+  // Обновленная корзина с товарами и услугами
+  // НЕ ИСПОЛЬЗОВАТЬ - находится в процессе разработки
+  optional UpdatedCart updated_cart = 3;
+}
+
+
+message CancelV2Request {
+  optional Options options = 1000;
+
+  // Номер заказа в системе потребителя.
+  string order_number = 1;  //@gotags: validate:"required"
+  // Тип потребителя.
+  ClientEnum client = 2;    //@gotags: validate:"required"
+}
+
+
+message RefundV3Request {
+  optional Options options = 1000;
+
+  // Номер заказа в системе потребителя.
+  string order_number = 1;  //@gotags: validate:"required"
+  // Тип потребителя.
+  ClientEnum client = 2;    //@gotags: validate:"required"
+  // Номер возврата в системе потребителя.
+  string refund_number = 3; //@gotags: validate:"required"
+
+  // Сумма Возврата Заказа.
+  uint64 total_sum = 4;                           //@gotags: validate:"required"
+  // Товарные позиции возврата. Указываются в чеках и фин отчетности в ГК.
+  repeated CartItemForRefundV2 cart_items = 5;    //@gotags: validate:"dive"
+  // Услуги возврата. Указываются в чеках и фин отчетности в ГК.
+  Services services = 6;
+}
+
+
+message ActionV2Reply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+
+    VALIDATION_ERROR = 1;                   // Ошибка валидации.
+
+    OPERATION_NOT_ALLOWED = 2;              // Операция недоступна. Повтор невозможен.
+    OPERATION_NOT_ALLOWED_RETRY_LATER = 11; // Операция недоступна. Можно повторить позже.
+
+    PAYMENT_METHOD_NOT_FOUND = 3;           // Способ оплаты не найден.
+    PAYMENT_METHOD_NOT_AVAILABLE = 4;       // Способ оплаты недоступен.
+    PAYMENT_CERTIFICATE_NOT_FOUND = 8;      // Оплата сертификатом не найдена.
+    PAYMENT_CERTIFICATE_NOT_AVAILABLE = 9;  // Оплата сертификатом недоступна.
+    UPDATE_DEPOSIT_CART_NOT_AVAILABLE = 10; // Обновление товарных позиций оплаты недоступно.
+
+    PAYMENT_NOT_FOUND = 5;                  // Оплаты по заказу не найдены.
+    ORDER_NOT_FOUND = 6;                    // Заказ не найден.
+    CART_NOT_FOUND = 7;                     // Товарные позиции оплаты не найдены.
+  }
+
+  // Переданный номер заказа в системе потребителя.
+  string order_number = 1;
+  // Тип потребителя.
+  ClientEnum client = 2;
+  // Вертикаль бизнеса.
+  string source = 3;
+  // Переданный номер возврата в системе потребителя.
+  optional string refund_number = 4;
+
+  // Тип операции с Оплатой заказа. Бывший transition.
+  OperationTypeV2 operation = 5;
+  // Статус операции с Оплатой заказа. Бывший transition_status.
+  OperationStatusV2 operation_status = 6;
+
+  // Флаг, что задача не была добавлена на исполнение.
+  optional bool skip_enqueue = 1000;
+  // Внутренний идентификатор Оплаты Заказа.
+  optional string payment_order_id = 1001;
+}
+

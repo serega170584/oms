@@ -1,0 +1,71 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+import "google/protobuf/timestamp.proto";
+
+// GrammarService Сервис CRUD граммар товара
+service GrammarService {
+  // CreateGrammar Добавить новые товары c граммар
+  // observability:severity:low
+  rpc CreateGrammar(CreateOrUpdateGrammarRequest) returns (StatusGrammarReply) {}
+
+  // UpdateGrammar Обновление grammar по списку товаров
+  // observability:severity:low
+  rpc UpdateGrammar(CreateOrUpdateGrammarRequest) returns (StatusGrammarReply) {}
+
+  // DeleteGoodsGrammar Удаление grammar по списку товаров
+  // observability:severity:low
+  rpc DeleteGoodsGrammar(GoodsGrammarRequest) returns (StatusGrammarReply) {}
+
+  // GetGoodsGrammar Получение grammar по товарам
+  // observability:severity:low
+  rpc GetGoodsGrammar(GetGoodsGrammarRequest) returns (GoodsGrammarReply) {}
+}
+
+message GrammarRequest {
+  string good_id = 1;
+  int32 grammar = 2;
+}
+
+message CreateOrUpdateGrammarRequest {
+  repeated GrammarRequest goods = 1;
+}
+
+message GoodsGrammarRequest {
+  repeated string goods = 1;
+}
+
+message GetGoodsGrammarRequest {
+  repeated string goods = 1;
+  bool only_positive = 2;
+  google.protobuf.Timestamp date_from = 3;
+}
+
+// Возвращает массив GoodGrammar
+message GoodsGrammarReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated GoodGrammarReply goods = 1;
+}
+
+// Возвращает товар и его список штрихкодов
+message GoodGrammarReply {
+  string good_id = 1;
+  int32 grammar = 2;
+}
+
+// Возвращает статус
+message StatusGrammarReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  bool success = 1;
+}

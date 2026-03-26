@@ -1,0 +1,733 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+import "google/protobuf/struct.proto";
+
+// GoodsService Сервис получения информации по товарам
+service GoodsService {
+  // GetGoods получение информации о товаре по артикулу
+  // observability:severity:low
+  rpc GetGoods(GetGoodsRequest) returns (GetGoodsReply) {}
+
+  // GetGoodsAndStore получение информации о товаре по артикулу и магазину
+  // observability:severity:low
+  rpc GetGoodsAndStore(GetGoodsAndStoreRequest) returns (GetGoodsReply) {}
+
+  // GetGoodIdByCode получение артикула товара по символьному коду и сервису
+  // observability:severity:low
+  rpc GetGoodIdByCode(GetGoodIdByCodeRequest) returns (GetGoodIdByCodeReply) {}
+
+  // GetGoodsBatch deprecated
+  // observability:severity:low
+  rpc GetGoodsBatch(GetGoodsBatchRequest) returns (GetGoodsBatchReply) {}
+
+  // GetFeedGoodsByService deprecated
+  // observability:severity:low
+  rpc GetFeedGoodsByService(GetFeedGoodsByServiceRequest) returns (GetFeedGoodsByServiceReply) {
+    option deprecated = true;
+  }
+
+  // GetGoodsList получение списка товаров
+  // observability:severity:low
+  rpc GetGoodsList(GetGoodsListRequest) returns (GetGoodsListReply) {}
+
+  // GetGoodsForOrder получение свойств для заказов
+  // observability:severity:high
+  rpc GetGoodsForOrder(GetGoodsForOrderRequest) returns (GetGoodsForOrderReply) {}
+
+  // PartnerGoodsCard
+  // observability:severity:low
+  rpc PartnerGoodsCard(PartnerGoodCardRequest) returns (PartnerGoodCardReply) {}
+
+  // GetPlpGoodsCard получение карточек товаров для PLP
+  // observability:severity:high
+  rpc GetPlpGoodsCard(PlpGoodsCardRequest) returns (PlpGoodsCardReply) {}
+
+  // GetGoodsForProjectOrder получение свойств для аптечных заказов
+  // observability:severity:high
+  rpc GetGoodsForProjectOrder(GetGoodsForProjectOrderRequest) returns (GetGoodsForProjectOrderReply) {}
+
+  // GoodsClearCache Очистка кеша по товарам
+  // observability:severity:low
+  rpc GoodsClearCache(GoodsClearCacheRequest) returns (GoodsClearCacheReply) {}
+
+  // GetGoodsShelfLife Информация по срокам годности и условию хранения
+  // observability:severity:low
+  rpc GetGoodsShelfLife(GetGoodsShelfLifeRequest) returns (GetGoodsShelfLifeReply) {}
+}
+
+message GetGoodsRequest {
+  string good = 1;
+  string service = 2;
+}
+
+message GetGoodsAndStoreRequest {
+  string good = 1; // артикул
+  string store = 2; // код магазина
+  string service = 3; // сервис - express, dostavka, core_mm и т.д.
+}
+
+message GetGoodIdByCodeRequest {
+  string code = 1; // артикул
+  string service = 2; // сервис
+}
+
+message GetGoodsBatchRequest {
+  string service = 1; // сервис - express, dostavka, core_mm и т.д.
+  GoodsBatchPaginationRequest pagination = 2;
+  repeated string goods = 3;
+}
+
+message GoodsBatchPaginationRequest {
+  int32 page = 2; // текущая страница
+  int32 size = 3; // размер
+}
+
+message GetFeedGoodsByServiceRequest {
+  string service = 1; // сервис - express, dostavka, core_mm и т.д.
+  GoodsFeedPaginationRequest pagination = 2;
+  repeated string goods = 3;
+}
+
+message GoodsFeedPaginationRequest {
+  int32 page = 2; // текущая страница
+  int32 size = 3; // размер
+}
+
+
+message GetGoodsBatchReply {
+  repeated GoodsBatch goods = 1; // список товаров
+  GoodsBatchPaginationReply pagination = 2;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GoodsBatch {
+  string good = 1;
+  bool active = 2;
+  GetGoodsReply property = 3;
+}
+
+message GoodsBatchPaginationReply {
+  int32 total = 1; // всего элементов
+  int32 total_pages = 2; // всего страниц
+  int32 page = 3; // текущая страница
+  int32 size = 4; // размер
+}
+
+message GetFeedGoodsByServiceReply {
+  repeated GoodsFeed goods = 1; // список товаров
+  GoodsFeedPaginationReply pagination = 2;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GoodsFeed {
+  string good = 1;
+  bool active = 2;
+  GetGoodsReply property = 3;
+}
+
+message GoodsFeedPaginationReply {
+  int32 total = 1; // всего элементов
+  int32 total_pages = 2; // всего страниц
+  int32 page = 3; // текущая страница
+  int32 size = 4; // размер
+}
+
+message GetGoodsListRequest {
+  repeated string selected_fields = 1; // какие свойства нужно вывести, по умолчанию все
+  GetGoodsListFilter filter = 2; // фильтры товаров
+  GetGoodsListPaginationRequest pagination = 3;
+}
+
+message GetGoodsListPaginationRequest {
+  int32 page = 1; // текущая страница
+  int32 size = 2; // размер, максимум 1000
+}
+
+message GetGoodsListFilter {
+  repeated string goods = 1; // максимум 1000 товаров
+  StatusType status = 2;
+
+  // StatusType фильтр активности товара
+  enum StatusType
+  {
+    UNSPECIFIED = 0; // все товары
+    ACTIVE = 1; // только активный
+    NOT_ACTIVE = 2; // только не активные
+  }
+}
+
+message GetGoodsListReply {
+  repeated GoodsList goods = 1; // список товаров
+  GetGoodsListPaginationReply pagination = 2;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GoodsList {
+  string good = 1;
+  bool active = 2;
+  repeated GoodsProperty properties = 3;
+}
+
+message GoodsProperty {
+  string code = 1;
+  google.protobuf.Value value = 2;
+}
+
+message GetGoodsListPaginationReply {
+  int32 total = 1; // всего элементов
+  int32 total_pages = 2; // всего страниц
+  int32 page = 3; // текущая страница
+  int32 size = 4; // размер
+}
+
+// Свойства товара
+message GetGoodsReply {
+  string service = 1; // Сервис - express, dostavka, core_mm и т.д.
+  string good = 2; // Артикул
+  string code = 3; // Символьный код
+  int64 bitrix_product_id = 4; // id товара в bitrix
+  int64 bitrix_offer_id = 5; // id офера в bitrix
+  string date_create = 6; // Дата создания
+  string name = 7; // Наименование
+  string short_name = 8; // Короткое наименование
+  string logistics_name = 9;
+  int64 order = 10;
+  string vendor_code = 11; // Код производителя
+  string currency_id = 12; // Валюта
+  string url = 13; // Ссылка
+  string picture = 14; // Ссылка на изображение
+  float weight = 15; // Вес в килограммах
+  int32 grammar = 16; // Граммар. Если граммар больше 0 товар весовой
+  int32 rto = 17; //
+  bool show_cpfc_block = 18; // Флаг отображения блока КБЖУ
+  string expiry = 19; // Срок годности
+  bool for_adults = 20; // Флаг товара для взрослых
+  string tax = 21; // НДС
+  string description = 22; // Описание
+  string description_manufacturer = 23; // Описание производителя
+  bool need_recipe = 24; // Флаг, нужен ли рецепт
+
+  repeated ImageReply images = 25; // Галерея изображений
+  repeated string barcodes = 26; // Список ШК
+  repeated CategoryReply categories = 27; // Категории
+  repeated ParameterReply parameters = 28; // Список параметров
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message ImageReply {
+  string url = 1; // Ссылка на изображение
+  int64 order = 2; // Порядок отображения изображения
+}
+
+message CategoryReply {
+  int64 id = 1; // id категории
+  bool main = 2; // Флаг главной категории
+}
+
+// Параметры товара
+message ParameterReply {
+  string value = 1; // Значение
+  string code = 2; // Символьныый код
+  string name = 3; // Наименование
+  string value_code = 4;
+  string group_name = 5;
+  string group_code = 6;
+}
+
+// Артикул товара по символьному коду
+message GetGoodIdByCodeReply {
+  string good = 1; // артикул
+  bool active = 2; // флаг активности
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GetGoodsForOrderRequest {
+  GetGoodsForOrderFilterRequest filter = 1;
+  GoodsPaginationRequest pagination = 2;
+}
+
+message GetGoodsForOrderFilterRequest {
+  repeated string goods = 1;
+}
+
+message GetGoodsForOrderReply {
+  repeated GetGoodForOrderReply goods = 1;
+  GoodsPaginationReply pagination = 2;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GetGoodForOrderReply {
+  string good = 1;
+  string name = 2; // название товара
+  TaxType tax_type = 3;
+  bool is_exise = 4; // признак подакзизного товара
+  float gross_weight = 5; // вес с упаковкой
+  bool is_marking = 6;  // признак маркированного товара
+  GetGoodForOrderAlcoholReply alcohol = 7; // информация о содержании алкоголя
+  uint32 days_for_return = 8; // дней на возврат товара
+  string personal_protective_equipment = 9; // свойство FASET_TEG_TEG - средства индивидуальной защиты
+  bool for_adults = 10;
+  bool need_passport = 11;
+  bool pickup_only = 12;
+  OnlinePaymentAvailability online_payment_availability = 13;
+
+  // OnlinePaymentAvailability доступность товара для онлайн-оплаты
+  enum OnlinePaymentAvailability {
+    //  Не указано
+    AVAILABILITY_UNSPECIFIED = 0;
+    // Доступен
+    AVAILABLE = 1;
+    // Доступен с подтверждением возраста
+    AVAILABILITY_WITH_AGE_CHECK = 2;
+    // Не доступен
+    NOT_AVAILABLE = 3;
+  }
+
+  // TaxType справочник НДС
+  enum TaxType {
+    // неизвестная ставка или она отсутствует
+    TAX_TYPE_UNSPECIFIED = 0;
+    // "Без НДС"
+    TAX_TYPE_NO_VAT = 1;
+    // "0"
+    TAX_TYPE_VAT_0 = 2;
+    // "10"
+    TAX_TYPE_VAT_10 = 3;
+    // "20"
+    TAX_TYPE_VAT_20 = 4;
+    // "10/110"
+    TAX_TYPE_VAT_10_110 = 5;
+    // "20/120"
+    TAX_TYPE_VAT_20_120 = 6;
+    // "5"
+    TAX_TYPE_VAT_5 = 7;
+    // "7"
+    TAX_TYPE_VAT_7 = 8;
+    // "22"
+    TAX_TYPE_VAT_22 = 9;
+    // "22/122"
+    TAX_TYPE_VAT_22_122 = 10;
+  }
+}
+
+message GetGoodForOrderAlcoholReply {
+  bool is_alcoholic = 1;
+  float percent = 2;
+  string code = 3;
+  string category_mdm = 4;
+}
+
+message GoodsPaginationRequest {
+  uint32 page = 1; // текущая страница
+  uint32 size = 2; // размер
+}
+
+message GoodsPaginationReply {
+  uint32 total = 1; // всего элементов
+  uint32 total_pages = 2; // всего страниц
+  uint32 page = 3; // текущая страница
+  uint32 size = 4; // размер
+}
+
+message PartnerGoodCardRequest {
+  PartnerGoodCardFilterRequest filter = 1;
+  GoodsPaginationByGoodRequest pagination = 2;
+}
+
+message GoodsPaginationByGoodRequest {
+  string last_good_id = 1; // Последний полученный id товара
+  uint32 size = 2; // количество запрашиваемых элементов
+}
+
+message PartnerGoodCardFilterRequest {
+  StatusType status = 1;
+  string external_source_code = 2 [deprecated = true]; // @gotags: validate:"gc_external_source_limit"
+  // ID поставщика данных
+  int64 external_source_id = 3;
+  // Фильтр по товарам
+  repeated string goods_ids = 4; // @gotags: validate:"lte=500,dive,gc_good_limit"
+  // Фильтр отображения свойств
+  bool show_properties = 5;
+
+  // StatusType фильтр активности товара
+  enum StatusType
+  {
+    UNSPECIFIED = 0; // все товары
+    ACTIVE = 1; // только активный
+    NOT_ACTIVE = 2; // только не активные
+  }
+}
+
+message PartnerGoodCardReply {
+  repeated PartnerGoodsCardReply goods = 1;
+  GoodsPaginationByGoodReply pagination = 2;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GoodsPaginationByGoodReply  {
+  string last_good_id = 1; // Последний id в ответе
+  uint32 total = 2 [deprecated = true]; // всего товаров
+}
+
+message PartnerGoodsCardReply {
+  string good_id = 1;
+  string name = 2;
+  string brand = 3;
+  string image_url = 4;
+  PartnerGoodsCardCategoriesReply categories = 5;
+  TaxType tax_type = 6;
+  uint32 grammar = 7; // если grammar > 0 товар весовой
+  uint32 weight = 8;
+  uint32 volume = 9;
+  string energy_value = 10;
+  string proteins = 11;
+  string fats = 12;
+  string carbohydrates = 13;
+
+  // meta
+  string goods_structure = 14; //
+  string shelf_life = 15;
+  string temp_min = 16;
+  string temp_max = 17;
+  string producer_name = 18;
+  repeated string countries = 19;
+
+  repeated string barcodes = 20; // MDM
+  bool is_exise = 21;
+
+  uint32 gross_weight = 22; // вес брутто - с упаковкой
+  uint32 net_weight = 23; // вес нетто - без упаковки
+
+  reserved 24;
+
+  float width = 25;
+  float height = 26;
+  float depth = 27;
+
+  repeated Image images = 28;
+  string detail_text = 29;
+  Alcohol alcohol = 30;
+  bool active = 31;
+  OnlinePaymentAvailability online_payment_availability = 32;
+  repeated Property properties = 33;
+  bool need_recipe = 34;// признак рецептурности
+
+  // OnlinePaymentAvailability доступность товара для онлайн-оплаты
+  enum OnlinePaymentAvailability {
+    //  Не указано
+    UNSPECIFIED = 0;
+    // Доступен
+    AVAILABLE = 1;
+    // Доступен с подтверждением возраста
+    AVAILABILITY_WITH_AGE_CHECK = 2;
+    // Не доступен
+    NOT_AVAILABLE = 3;
+  }
+
+  // TaxType справочник НДС
+  enum TaxType {
+    // неизвестная ставка или она отсутствует
+    TAX_TYPE_UNSPECIFIED = 0;
+    // "Без НДС"
+    TAX_TYPE_NO_VAT = 1;
+    // "0"
+    TAX_TYPE_VAT_0 = 2;
+    // "10"
+    TAX_TYPE_VAT_10 = 3;
+    // "20"
+    TAX_TYPE_VAT_20 = 4;
+    // "10/110"
+    TAX_TYPE_VAT_10_110 = 5;
+    // "20/120"
+    TAX_TYPE_VAT_20_120 = 6;
+    // "5"
+    TAX_TYPE_VAT_5 = 7;
+    // "7"
+    TAX_TYPE_VAT_7 = 8;
+    // "22"
+    TAX_TYPE_VAT_22 = 9;
+    // "22/122"
+    TAX_TYPE_VAT_22_122 = 10;
+  }
+
+  message Image {
+    uint32 sort = 1;
+    string url = 2;
+  }
+
+  message Alcohol {
+    bool is_alcoholic = 1;
+    float percent = 2;
+    string code = 3;
+    string category_mdm = 4;
+  }
+
+  // Свойство товара
+  message Property {
+    string code = 1;
+    string name = 2;
+    google.protobuf.Value value = 3;
+  }
+}
+
+message PartnerGoodsCardCategoriesReply {
+  repeated int64 bitrix_ids = 1;
+  string mdm_id = 2;
+}
+
+// PlpGoodsCardRequest запрос карточек товаров для PLP
+message PlpGoodsCardRequest {
+  repeated string goods = 1;
+  string external_source_code = 2 [deprecated = true]; // @gotags: validate:"gc_external_source_limit"
+  int64 external_source_id = 3; // ID поставщика данных
+}
+
+// PlpGoodsCardReply ответ со списком карточек товаров для PLP
+message PlpGoodsCardReply {
+  repeated PlpGoodsCard goods = 1;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+// PLP карточка товара
+message PlpGoodsCard {
+  string good_id = 1;
+  string name = 2;
+  string code = 3;
+  uint32 grammar = 4;
+  bool for_adults = 5;
+  repeated PlpGoodsCardImage images = 6;
+  bool need_recipe = 7;
+  int64 bitrix_offer_id = 8;
+  int64 main_category = 9; // если = 0 - товар не привязан к запрошенному сервису
+  TaxType tax_type = 10;
+  uint32 weight = 11;
+  bool is_marking = 12;
+  bool modifiers_required = 13;
+  bool need_passport = 14;
+  bool pickup_only = 15;
+  repeated PlpGoodsCardImage catalog_images = 16;
+  bool active = 17;
+  OnlinePaymentAvailability online_payment_availability = 18;
+  Thermolability thermolability = 19;
+
+  // OnlinePaymentAvailability доступность товара для онлайн-оплаты
+  enum OnlinePaymentAvailability {
+    //  Не указано
+    UNSPECIFIED = 0;
+    // Доступен
+    AVAILABLE = 1;
+    // Доступен с подтверждением возраста
+    AVAILABILITY_WITH_AGE_CHECK = 2;
+    // Не доступен
+    NOT_AVAILABLE = 3;
+  }
+
+  // TaxType справочник НДС
+  enum TaxType {
+    // неизвестная ставка или она отсутствует
+    TAX_TYPE_UNSPECIFIED = 0;
+    // "Без НДС"
+    TAX_TYPE_NO_VAT = 1;
+    // "0"
+    TAX_TYPE_VAT_0 = 2;
+    // "10"
+    TAX_TYPE_VAT_10 = 3;
+    // "20"
+    TAX_TYPE_VAT_20 = 4;
+    // "10/110"
+    TAX_TYPE_VAT_10_110 = 5;
+    // "20/120"
+    TAX_TYPE_VAT_20_120 = 6;
+    // "5"
+    TAX_TYPE_VAT_5 = 7;
+    // "7"
+    TAX_TYPE_VAT_7 = 8;
+    // "22"
+    TAX_TYPE_VAT_22 = 9;
+    // "22/122"
+    TAX_TYPE_VAT_22_122 = 10;
+  }
+
+  // Thermolability признак термолабильности
+  enum Thermolability {
+    // Не указано
+    THERMOLABILITY_UNSPECIFIED = 0;
+    // Термолабильный товар
+    THERMOLABILITY_TRUE = 1;
+    // Не термолабильный товар
+    THERMOLABILITY_FALSE = 2;
+  }
+}
+
+// GoodImage изображение товара
+message PlpGoodsCardImage {
+  uint32 sort = 1;
+  string url = 2;
+}
+
+// Запрос получения свойств для аптечных заказов
+message GetGoodsForProjectOrderRequest {
+  repeated string goods_ids = 1; // @gotags: validate:"lte=1000,dive,gc_good_limit"
+}
+
+// Ответ получения свойств для аптечных заказов
+message GetGoodsForProjectOrderReply {
+  repeated Goods goods = 1;
+
+  message Goods {
+    string goods_id = 1;
+    string name = 2;
+    TaxType tax_type = 3;
+    bool need_recipe = 4;
+    bool is_marking = 5;
+    bool is_exise = 6;
+    OnlinePaymentAvailability online_payment_availability = 7;
+    Thermolability thermolability = 8;
+  }
+
+  // OnlinePaymentAvailability доступность товара для онлайн-оплаты
+  enum OnlinePaymentAvailability {
+    //  Не указано
+    AVAILABILITY_UNSPECIFIED = 0;
+    // Доступен
+    AVAILABLE = 1;
+    // Доступен с подтверждением возраста
+    AVAILABILITY_WITH_AGE_CHECK = 2;
+    // Не доступен
+    NOT_AVAILABLE = 3;
+  }
+
+  // TaxType справочник НДС
+  enum TaxType {
+    // неизвестная ставка или она отсутствует
+    TAX_TYPE_UNSPECIFIED = 0;
+    // "Без НДС"
+    TAX_TYPE_NO_VAT = 1;
+    // "0"
+    TAX_TYPE_VAT_0 = 2;
+    // "10"
+    TAX_TYPE_VAT_10 = 3;
+    // "20"
+    TAX_TYPE_VAT_20 = 4;
+    // "10/110"
+    TAX_TYPE_VAT_10_110 = 5;
+    // "20/120"
+    TAX_TYPE_VAT_20_120 = 6;
+    // "5"
+    TAX_TYPE_VAT_5 = 7;
+    // "7"
+    TAX_TYPE_VAT_7 = 8;
+    // "22"
+    TAX_TYPE_VAT_22 = 9;
+    // "22/122"
+    TAX_TYPE_VAT_22_122 = 10;
+  }
+
+  // Thermolability признак термолабильности
+  enum Thermolability {
+    // Не указано
+    THERMOLABILITY_UNSPECIFIED = 0;
+    // Термолабильный товар
+    THERMOLABILITY_TRUE = 1;
+    // Не термолабильный товар
+    THERMOLABILITY_FALSE = 2;
+  }
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GoodsClearCacheRequest {
+  repeated string goods_ids = 1; // @gotags: validate:"omitempty,lte=300,dive,goods_id"
+}
+
+message GoodsClearCacheReply {
+  bool success = 1;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+// GetGoodsShelfLifeRequest Запрос сроков и условий хранения товаров
+message GetGoodsShelfLifeRequest {
+  repeated string goods_ids = 1; // @gotags: validate:"omitempty,lte=200,dive,goods_id"
+}
+
+// GetGoodsShelfLifeReply Респонс сроков и условий хранения товаров
+message GetGoodsShelfLifeReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated GoodsShelfLife goods = 1;
+
+  // GoodsShelfLife Информация по срокам и условиям хранения отдельного товара
+  message GoodsShelfLife {
+    string goods_id = 1;
+    bool need_control = 2;
+    int64 shelf_life = 3;
+    GoodsTemperatureRange temperature_range = 4;
+  }
+
+  // GoodsTemperatureRange Температурный диапазон хранения товара
+  message GoodsTemperatureRange {
+    Temperature min = 1;
+    Temperature max = 2;
+  }
+
+  // Temperature Граница температурного диапазона. valid=false - не задана, т.е. пустая
+  message Temperature {
+    int64 temperature = 1; // Температура в градусах С
+    bool valid = 2;        // Флаг заданной температуры (ведь 0 может быть и не пустым, а заданным значением)
+  }
+}

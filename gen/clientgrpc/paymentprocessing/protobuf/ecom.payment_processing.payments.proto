@@ -1,0 +1,319 @@
+syntax = "proto3";
+
+package ecom.payment_processing;
+
+import "google/protobuf/timestamp.proto";
+
+import "ecom.payment_processing.cart.proto";
+import "ecom.payment_processing.enum.proto";
+
+
+// PaymentsService данные о платежах
+service PaymentsService {
+  // GetPayment получить текущую информацию об оплате
+  // observability:severity:medium
+  rpc GetPayment(GetPaymentRequest) returns (GetPaymentReply);
+  // GetPaymentRefund получить информацию об состоянии возврата
+  // observability:severity:medium
+  rpc GetPaymentRefund(GetPaymentRefundRequest) returns (GetPaymentRefundReply);
+  // GetFullPaymentState получить информацию об историческом состоянии оплаты включая текущую информацию об оплате и возврате (если такой имеется)
+  // observability:severity:high
+  rpc GetFullPaymentState(GetFullPaymentStateRequest) returns (GetFullPaymentStateReply);
+  // ExistActivePaymentByPaymentMethod получить информацию об наличии активных платежей с использование переданного платежного метода
+  // observability:severity:medium
+  rpc ExistActivePaymentByPaymentMethod(ExistActivePaymentByPaymentMethodRequest) returns (ExistActivePaymentByPaymentMethodReply);
+  // GetOrderStatus возвращает информацию о статусе платежа.
+  // observability:severity:medium
+  rpc GetOrderStatus(GetOrderStatusRequest) returns (GetOrderStatusReply);
+  // GetRefundStatus возвращает информацию о статусе возврата.
+  // observability:severity:medium
+  rpc GetRefundStatus(GetRefundStatusRequest) returns (GetRefundStatusReply);
+  // GetPaymentStateByParams получить информацию об историческом состоянии оплаты по переданным параметрам
+  // observability:severity:medium
+  rpc GetPaymentStateByParams(GetPaymentStateByParamsRequest) returns (GetPaymentStateByParamsReply);
+}
+
+
+message GetPaymentRequest {
+  string payment_id = 1; //@gotags: validate:"required,uuid"
+}
+message GetPaymentReply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    PAYMENT_NOT_FOUND = 2;
+  }
+
+  Payment payment = 1;
+}
+
+
+message GetPaymentRefundRequest {
+  string refund_id = 1; //@gotags: validate:"required,uuid"
+}
+message GetPaymentRefundReply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    REFUND_NOT_FOUND = 2;
+  }
+
+  Refund refund = 1;
+}
+
+
+message GetFullPaymentStateRequest {
+  string payment_state_id = 1; //@gotags: validate:"required,uuid"
+}
+message GetFullPaymentStateReply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    PAYMENT_STATE_NOT_FOUND = 2;
+  }
+
+  PaymentState payment_state = 1;
+  Payment payment = 2;
+  Refund refund = 3;
+}
+
+
+message ExistActivePaymentByPaymentMethodRequest{
+  string payment_method_id = 1; //@gotags: validate:"required"
+}
+message ExistActivePaymentByPaymentMethodReply{
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  bool exist_active_payments = 1;
+}
+
+
+// PaymentStateEnum состояние платежа
+enum PaymentStateEnum {
+  PAYMENT_STATE_UNSPECIFIED = 0;
+  PAYMENT_STATE_CREATED = 1;
+  PAYMENT_STATE_TO_HOLD = 2;          // Промежуточный статус. Указывает, что платеж в процессе холдирования.
+  PAYMENT_STATE_HOLDED = 3;           // Конечный статус. Указывает, что платеж захолдирован.
+  PAYMENT_STATE_TO_DEPOSIT = 4;       // Промежуточный статус. Указывает, что платеж в процессе списывания захолдированных ДС.
+  PAYMENT_STATE_DEPOSITED = 5;        // Конечный статус. Указывает, что платеж списал ДС.
+  PAYMENT_STATE_TO_REFUND = 6;        // Промежуточный статус. Указывает, что платеж в процессе возврата ДС.
+  PAYMENT_STATE_PARTIAL_REFUNDED = 7; // Конечный статус. Указывает, что платеж частично был возвращен. Читать как PAYMENT_STATE_DEPOSITED.
+  PAYMENT_STATE_REFUNDED = 8;         // Конечный статус. Указывает, что платеж полностью был возвращен.
+  PAYMENT_STATE_TO_CANCEL = 9;        // Промежуточный статус. Указывает, что платеж в процессе отмены холдирования.
+  PAYMENT_STATE_CANCELED = 10;        // Конечный статус. Указывает, что платеж был отменен до списывания ДС.
+  PAYMENT_STATE_FAILED = 11;          // Конечный статус. Указывает, что холдирование/списание завершилось с ошибкой.
+}
+
+// PaymentWayEnum аккаунт в платежном шлюзе
+enum PaymentWayEnum {
+  PAYMENT_WAY_UNSPECIFIED = 0;
+  PAYMENT_WAY_TANDER = 1;
+  PAYMENT_WAY_SBER_ECOM_COMMON_GROCERY = 2;
+  PAYMENT_WAY_GAZPROM_SBP = 3;
+  PAYMENT_WAY_CERTIFICATE = 4;
+}
+
+// RefundStateEnum состояния возврата
+enum RefundStateEnum {
+  reserved 3;
+  reserved "REFUND_STATE_CANCELED";
+
+  REFUND_STATE_UNSPECIFIED = 0;
+  REFUND_STATE_CREATED = 1;
+  REFUND_STATE_REFUNDED = 2;
+  REFUND_STATE_FAILED = 4;
+}
+
+message Order {
+  string order_id = 1;
+  string source = 2;
+  google.protobuf.Timestamp created_at = 3;
+  string user_id = 4;
+  string email = 5;
+  string phone = 6;
+  string store_code = 7;
+  ClientEnum client = 8;
+}
+
+message Payment {
+  reserved 10;
+  reserved "carts";
+
+  string payment_id = 1;
+  string payment_method_id = 2;
+  string external_id = 3;      // Внешний ID из платежного шлюза
+  uint64 amount = 4;           // Сумма платежа
+  uint64 holded_amount = 5;    // Сумма захолдированных ДС
+  uint64 deposited_amount = 6; // Сумма списанных ДС
+  uint64 refunded_amount = 7;  // Сумма возвращенных ДС
+  PaymentStateEnum state = 8;
+  PaymentWayEnum payment_way = 18;
+
+  Order order = 9;                    // Краткая информация о заказе
+  repeated ProductItem products = 16; // Текущая корзина оплаты. Могут быть исключены возвращенные товары.
+  Services services = 11;             // Текущию доп. сервисы оплаты (пока только доставка)
+
+  google.protobuf.Timestamp created_at = 12;
+  google.protobuf.Timestamp holded_at = 13;    // Может быть пустым (невалидным)
+  google.protobuf.Timestamp deposited_at = 14; // Может быть пустым (невалидным)
+  google.protobuf.Timestamp canceled_at = 15;  // Может быть пустым (невалидным)
+
+  string failed_reason = 17; // Причина ошибки оплаты, если таковая имеется.
+}
+
+message PaymentState {
+  reserved 11, 10;
+  reserved "carts", "detail";
+
+  string payment_state_id = 1;
+  string payment_id = 2;
+  string refund_id = 3;
+  uint64 amount = 4;           // Сумма платежа
+  uint64 holded_amount = 5;    // Сумма захолдированных ДС
+  uint64 deposited_amount = 6; // Сумма списанных ДС
+  uint64 refunded_amount = 7;  // Сумма возвращенных ДС
+  PaymentStateEnum state = 8;
+  google.protobuf.Timestamp created_at = 9; // Время создания состояния
+
+  oneof transaction_detail {
+    TransactionDetail sber_detail = 15;           // Детальная информация об оплате от Сбера.
+    SbpTransactionDetail sbp_gazprom_detail = 16; // Детальная информация об оплате от Газпрома по СБП.
+    CertificateTransactionDetail certificate_detail = 17; // Детальная информация об оплате сертификатом.
+  }
+
+  repeated ProductItem products = 14; // Текущая корзина оплаты. Могут быть исключены возвращенные товары
+  Services services = 12;             // Доп. сервисы оплаты (пока только доставка) состояния платежа
+
+  bool is_failed = 13; // Признак неудавшейся оплаты
+}
+
+message TransactionDetail {
+  message Refund {
+    string reference_number = 1;
+    uint64 amount = 2;
+    google.protobuf.Timestamp date = 3;
+  }
+
+  string auth_ref_num = 1;
+  string terminal_id = 2;
+  google.protobuf.Timestamp deposited_date = 3;
+  uint64 deposited_amount = 4;
+  string masked_pan = 5;
+  string approval_code = 6;
+  string payment_system = 7;
+  string cardholder_name = 8;
+  google.protobuf.Timestamp refunded_date = 9;
+  repeated Refund refunds = 10;
+}
+
+message SbpTransactionDetail {
+  string payment_state_id = 1;
+  string transaction_id = 2; // Идентификатор транзакции для операции в СБП ГПБ
+  string qrc_id = 3; // QRC, по которому проведена операция
+  uint64 amount = 4;
+  string client_id = 5; // Идентификатор (номер телефона) плательщика
+  string client_type = 6; // Тип плательщика
+  string fp_message_id = 7; // Номер транзакции в НСПК
+  string ref_message_id = 8; // Номер оригинальной транзакции оплаты в НСПК, для которой осуществлен возврат
+  string fp_transaction_type = 9; // Тип транзакции НСПК
+  string recipient_type = 10; // Тип QRC
+  string sender_bic = 11; // БИК банка-плательщика
+  string status = 12; // Финальный статус операции в СБП
+  string merchant_id = 13; // Номер мерчанта получателя платежа
+  string merchant_name = 14; // Название мерчанта
+  string recipient_account_id = 15; // Счет получателя
+  string recipient_inn = 16; // ИНН получателя
+  google.protobuf.Timestamp operation_date = 17; // Дата операции
+  google.protobuf.Timestamp event_sent_at = 18; // Дата и время отправки колбэка из шлюза
+  google.protobuf.Timestamp operation_processed_in_gate_at = 19; // Дата и время регистрации операции в БД шлюза
+  google.protobuf.Timestamp created_at = 20;
+}
+
+message CertificateTransactionDetail {
+  string payment_state_id = 1;
+  string binding_number = 2; // Уникальный номер привязки к заказу (корзине)
+  string status = 3; // Статус сертификата
+  uint64 nominal = 4; // Номинал сертификата в копейках
+  string card_num = 5; // Номер сертификата из БД ПС
+  int64 trans_num = 6; // Номер последней транзакции
+  google.protobuf.Timestamp operation_processed_in_gate_at = 7; // Дата и время регистрации операции в БД шлюза
+  google.protobuf.Timestamp created_at = 8;
+}
+
+message Refund {
+  reserved 5;
+  reserved "carts";
+
+  string refund_id = 1;
+  string payment_id = 2;
+  uint64 amount = 3;           // Сумма возврата
+  RefundStateEnum state = 4;
+
+  repeated ProductItem products = 9; // Список возвращаемых товаров.
+  Services services = 6;             // Список возвращаемых доп. сервисов (пока только доставка)
+
+  google.protobuf.Timestamp created_at = 7;
+  google.protobuf.Timestamp refunded_at = 8; // Может быть пустым (невалидным)
+}
+
+message GetOrderStatusRequest {
+  string order_id = 1;   //@gotags: validate:"required"
+  ClientEnum client = 2; //@gotags: validate:"required"
+}
+
+message GetOrderStatusReply {
+  // ERR_INFO_REASON коды ошибок.
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    ORDER_NOT_FOUND = 2;
+  }
+
+  string order_number = 1;
+  string payment_id = 2;
+  optional string refund_id = 3;
+  PaymentStateEnum payment_state = 4;
+}
+
+
+message GetRefundStatusRequest {
+  string refund_number = 1; //@gotags: validate:"required"
+  ClientEnum client = 2;    //@gotags: validate:"required"
+}
+message GetRefundStatusReply {
+  // ERR_INFO_REASON коды ошибок.
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    REFUND_NOT_FOUND = 2;
+  }
+
+  string order_number = 1;
+  string payment_id = 2;
+  string refund_id = 3;
+  RefundStateEnum refund_state = 4;
+}
+
+
+message GetPaymentStateByParamsRequest{
+  string payment_id = 1;      //@gotags: validate:"required,uuid"
+  PaymentStateEnum state = 2; //@gotags: validate:"required"
+}
+
+message GetPaymentStateByParamsReply{
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    PAYMENT_STATE_NOT_FOUND = 2;
+  }
+
+  PaymentState payment_state = 1;
+}

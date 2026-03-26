@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package ecom.payment_processing;
+
+
+import "google/protobuf/timestamp.proto";
+
+import "ecom.payment_processing.enum.proto";
+
+// OrderStatusEnum статусы Оплаты Заказа.
+enum OrderStatusEnum {
+  ORDER_STATUS__UNSPECIFIED = 0;
+  ORDER_STATUS__CREATED = 1;            // Оплата заказа создана
+  ORDER_STATUS__TO_HOLD = 2;            // В процессе холдирования
+  ORDER_STATUS__HOLDED = 3;             // Захолдирован
+  ORDER_STATUS__FAILED_HOLD = 4;        // Неуспешный холд
+  ORDER_STATUS__TO_DEPOSIT = 5;         // В процессе списания/оплаты
+  ORDER_STATUS__DEPOSITED = 6;          // Полностью оплачен
+  ORDER_STATUS__FAILED_DEPOSIT = 7;     // Неуспешная оплата
+  ORDER_STATUS__PARTIAL_DEPOSITED = 8;  // Частично оплачен
+  ORDER_STATUS__TO_CANCEL = 9;          // В процессе отмены
+  ORDER_STATUS__CANCELED = 10;          // Полностью отменен
+  ORDER_STATUS__PARTIAL_CANCELED = 11;  // Частично отменен
+  ORDER_STATUS__TO_REFUND = 12;         // В процессе возврата
+  ORDER_STATUS__REFUNDED = 13;          // Полностью возвращен
+  ORDER_STATUS__PARTIAL_REFUNDED = 14;  // Частичного возвращен
+}
+
+// RefundStatusEnumV2 статусы Возврата Заказа.
+enum RefundStatusEnumV2 {
+  REFUND_STATUS__UNSPECIFIED = 0;
+  REFUND_STATUS__CREATED = 1;           // Возврат заказа создан
+  REFUND_STATUS__IN_PROGRESS = 2;       // В процессе возврата
+  REFUND_STATUS__REFUNDED = 3;          // Полностью возвращен
+  REFUND_STATUS__PARTIAL_REFUNDED = 4;  // Частично возвращен
+  REFUND_STATUS__FAILED = 5;            // Неуспешный возврат
+}
+
+// OrderInfo информация о заказе. Используется в чеках и фин отчетности в ГК.
+message OrderInfo {
+  // Номер телефона пользователя.
+  string phone = 1;       //@gotags: validate:"required,phone"
+  // Электронный адрес пользователя.
+  string email = 2;       //@gotags: validate:"omitempty,email"
+  // Код Торгового объекта. Используется в фин отчетах.
+  string store_code = 3;  //@gotags: validate:"required"
+  // Идентификатор аптеки в государственной системе маркировки
+  optional string sid = 5;
+  // Дата и время создания заказа. Используется в фин отчетах.
+  google.protobuf.Timestamp order_created_at = 4; //@gotags: validate:"required"
+}
+
+// OperationTypeV2 тип операции с Оплатой Заказа.
+enum OperationTypeV2 {
+  reserved 2;
+  reserved "OPERATION_TYPE__HOLD_UPDATE";
+
+  OPERATION_TYPE__UNSPECIFIED = 0;
+  OPERATION_TYPE__HOLD = 1;              // Холдирование
+  OPERATION_TYPE__DEPOSIT = 3;           // Списание в счет холдирования
+  OPERATION_TYPE__HOLD_AND_DEPOSIT = 4;  // Оплата
+  OPERATION_TYPE__CANCEL = 5;            // Отмена холдирования/Полный возврат
+  OPERATION_TYPE__REFUND = 6;            // Возврат/Частичный возврат
+}
+
+// OperationStatusV2 статус операции с Оплатой заказа
+enum OperationStatusV2 {
+  OPERATION_STATUS__UNSPECIFIED = 0;
+  OPERATION_STATUS__CREATED = 1;        // Операция создана
+  OPERATION_STATUS__IN_PROGRESS = 2;    // Операция в работе
+  OPERATION_STATUS__SUCCESSFUL = 3;     // Операция выполнена успешно. Терминальный статус
+  OPERATION_STATUS__FAILED = 4;         // Операцию не удалось выполнить. Терминальный статус
+  OPERATION_STATUS__CHANGE_PAYMENT = 5; // Операция ожидает смену оплаты
+}

@@ -1,0 +1,70 @@
+{
+  "protocol": "grpc",
+  "port": 18769,
+  "recordRequests": true,
+  "_note_services": "need the name of the package, service and protofile location for this to load",
+  "services": {
+    "platform.golang_v2.DeliveryService": {
+      "file": "/gen/clientgrpc/deliveryservice/protobuf/platform.golang_v2.delivery.proto"
+    }
+  },
+  "options": {
+    "protobufjs": {
+      "_note": "any options to protobufjs"
+    }
+  },
+  "stubs": [
+    {
+      "predicates": [
+        {
+          "matches": {
+            "path": "CreateDelivery"
+          },
+          "caseSensitive": false
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {},
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "matches": {
+            "path": "CancelDelivery"
+          },
+          "caseSensitive": false
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {},
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

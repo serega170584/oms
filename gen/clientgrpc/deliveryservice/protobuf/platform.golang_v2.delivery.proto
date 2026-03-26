@@ -1,0 +1,561 @@
+syntax = "proto3";
+
+package platform.golang_v2;
+
+import "google/protobuf/timestamp.proto";
+
+// DeliveryService сервис создания, отмены и подтверждения заявок на доставку
+service DeliveryService {
+  // CreateDelivery создание заявки на доставку
+  // observability:severity:medium
+  rpc CreateDelivery(CreateDeliveryRequest) returns (CreateDeliveryReply) {}
+  // CancelDelivery отмена заявки на доставку
+  // observability:severity:medium
+  rpc CancelDelivery(CancelDeliveryRequest) returns (CancelDeliveryReply) {}
+  // AllowDelivery подтверждение заявки на доставку
+  // observability:severity:medium
+  rpc AllowDelivery(AllowDeliveryRequest) returns (AllowDeliveryReply) {}
+  // UpdateDelivery обновить параметры доставки
+  // observability:severity:medium
+  rpc UpdateDelivery(UpdateDeliveryRequest) returns (UpdateDeliveryReply) {}
+  // GetAvailableDeliveries получение активных курьерских служб по координатам
+  // observability:severity:medium
+  rpc GetAvailableDeliveries(GetAvailableDeliveriesRequest) returns (GetAvailableDeliveriesReply) {}
+  // ReassignShop сменить магазин заказа
+  // observability:severity:medium
+  rpc ReassignShop(ReassignShopRequest) returns (ReassignShopReply) {}
+  // GetCourierInfo получить информацию о курьере
+  // observability:severity:medium
+  rpc GetCourierInfo(GetCourierInfoRequest) returns (GetCourierInfoReply) {}
+  // OrderIssued отмечаем заказ как выданный
+  // observability:severity:medium
+  rpc OrderIssued(OrderIssuedRequest) returns (OrderIssuedReply) {}
+  // OrderAssembled помечаем заказ как собранный
+  // observability:severity:medium
+  rpc OrderAssembled(OrderAssembledRequest) returns (OrderAssembledReply) {}
+  // UpdateCargos обновить параметры пакетов в заказе
+  // observability:severity:medium
+  rpc UpdateCargos(UpdateCargosRequest) returns (UpdateCargosReply) {}
+  // ConfirmOrderReturn подтвердить возврат заказа.
+  // observability:severity:medium
+  rpc ConfirmOrderReturn(ConfirmOrderReturnRequest) returns (ConfirmOrderReturnReply) {}
+}
+message OrderAssembledRequest {
+  // Идентификатор заказа внешнего сервиса, для обратной совместимости.
+  string external_order_id = 1; // @gotags: validate:"required"
+  // Идентифиактор внешнего сервиса.
+  SourceType source_type = 2; // @gotags: validate:"required"
+}
+
+message OrderAssembledReply {
+  // ERR_INFO_REASON ответы
+  enum ERR_INFO_REASON {
+    // Неспецифическая ошибка или ошибка не установлена.
+    UNSPECIFIED = 0;
+    // Ошибка валидации.
+    VALIDATION_ERROR = 1;
+    // Заказ не найден (можно ретраить запрос).
+    NOT_FOUND = 2;
+  }
+}
+message OrderIssuedRequest {
+  // Идентификатор заказа внешнего сервиса, для обратной совместимости.
+  string external_order_id = 1; // @gotags: validate:"required"
+  // Идентифиактор внешнего сервиса.
+  SourceType source_type = 2; // @gotags: validate:"required"
+}
+
+message OrderIssuedReply {
+  // ERR_INFO_REASON ответы
+  enum ERR_INFO_REASON {
+    // Неспецифическая ошибка или ошибка не установлена.
+    UNSPECIFIED = 0;
+    // source type support only oms.
+    VALIDATION_ERROR = 1;
+    // Заказ не найден (можно ретраить запрос).
+    NOT_FOUND = 2;
+    // Курьер не назначен.
+    COURIED_NOT_ASSIGNED = 3;
+  }
+}
+message GetCourierInfoRequest {
+  // Идентификатор заказа внешнего сервиса, для обратной совместимости.
+  string external_order_id = 1; // @gotags: validate:"required"
+  // Идентифиактор внешнего сервиса.
+  SourceType source_type = 2; // @gotags: validate:"required"
+}
+
+message GetCourierInfoReply {
+  // ERR_INFO_REASON ответы
+  enum ERR_INFO_REASON {
+    // Неспецифическая ошибка или ошибка не установлена.
+    UNSPECIFIED = 0;
+    // source type support only oms.
+    VALIDATION_ERROR = 1;
+    // Заказ не найден (можно ретраить запрос).
+    NOT_FOUND = 2;
+    // Курьер не назначен.
+    COURIED_NOT_ASSIGNED = 3;
+  }
+  string courier_phone = 1;
+  Deliveries delivery = 2;
+  optional string courier_name = 3;
+  optional string courier_id = 4;
+  optional string courier_view_url = 5;
+  optional string ble_uuid = 6;
+}
+
+message CreateDeliveryRequest {
+  // Идентификатор заказа внешнего сервиса, для обратной совместимости.
+  string external_order_id = 1; // @gotags: validate:"required"
+  // Тип внешнего сервиса: oms|lm|rte|project
+  SourceType source_type = 2;
+  // UUID магазина (обязателен для OMS и PROJECT)
+  string shop_id = 3; // @gotags: validate:"required_if=SourceType 1,required_if=SourceType 4"
+  // Время сборки.
+  optional google.protobuf.Timestamp collect_at = 4;
+  // Время создания.
+  google.protobuf.Timestamp created_at = 5; // @gotags: validate:"required"
+
+  oneof delivery_time {
+    // Время к которому нужно доставить заказ.
+    google.protobuf.Timestamp promised_delivery_time = 6;
+    // Интервалы доставки.
+    DeliveryInterval delivery_interval = 7;
+  }
+
+  message DeliveryInterval {
+    // Интервал доставки по времени "c"
+    google.protobuf.Timestamp start = 1; // @gotags: validate:"required"
+    // Интервал доставки по времени "по"
+    google.protobuf.Timestamp end = 2; // @gotags: validate:"required"
+  }
+
+  // Данные о получателе.
+  DropOffPoint drop_off_point = 8; // @gotags: validate:"required"
+  // Данные об оплате.
+  Payment payment = 9; // @gotags: validate:"required"
+  // Данные об доставляемом товаре.
+  repeated Cargo cargos = 10; // @gotags: validate:"required,len=1,dive"
+  // Данные об отправлении заказа (точка А).
+  PickupPoint pickup_point = 11; // @gotags: validate:"required_unless=SourceType 1"
+  // Партнерский номер заказа.
+  string extra_id = 12; // @gotags: validate:"required_unless=SourceType 1"
+  // Флаг обратной доставки,
+  // Флаг true - означает, что возврат заказа явно необходим,
+  // флаг false - означает, что возврат заказа не требуется, курьер оставляет товар себе.
+  // Поле является устаревшим, необходимо использовать enum Options.OPTIONS_RETURN_REQUIRED
+  bool optional_return = 13 [deprecated = true];
+  // Вызова курьера в момент создания заказа.
+  Features features = 14;
+  // Время до которого нужно прибыть на точку А
+  google.protobuf.Timestamp pickup_point_arrival_time = 15;
+  // Список курьерских служб, которыми можно доставлять.
+  repeated Deliveries deliveries = 16;
+  // UUID партнера во внешней системе.
+  string partner_id = 17; // @gotags: validate:"required_unless=SourceType 1"
+  // Опции.
+  repeated Options options = 18;
+  // Priority приоритет доставки.
+  Priority priority = 19;
+  // Batch для заказов.
+  optional Batch batch = 20;
+
+  // Options список доступных опций при создании заказа.
+  enum Options {
+    OPTIONS_UNSPECIFIED = 0;
+    // Означает что курьер должен приехать с термосумкой для перевозки охлажденных и замороженных позиций.
+    OPTIONS_THERMOBAG = 1;
+    // Флаг доставки заказа автокурьером
+    OPTIONS_CAR = 2;
+    // Флаг true - означает, что возврат заказа явно необходим,
+    // флаг false - означает, что возврат заказа не требуется, курьер оставляет товар себе.
+    OPTIONS_RETURN_REQUIRED = 3;
+    // Требовать ли подтверждения на точке Б.
+    OPTIONS_DROPOFF_POINT_CONFIRMATION_CODE = 4;
+    // Требуется подтверждение выдачи заказа.
+    OPTIONS_ISSUE_CONFIRMATION_REQUIRED = 5;
+    // Требуется разрешение на выдачу заказа.
+    OPTIONS_ALLOW_DELIVERY_REQUIRED = 6;
+    // Оставить заказ у двери.
+    OPTIONS_LEAVE_UNDER_DOOR = 7;
+    // Разрешена доставка ровером.
+    OPTIONS_ROVER_ENABLED = 8;
+  }
+
+  // Batch для заказов.
+  message Batch  {
+    string id = 1;
+    int32  count = 2;
+  }
+
+  // Priority выбор приоритета.
+  enum Priority {
+    PRIORITY_UNSPECIFIED = 0;
+    PRIORITY_HIGH = 10;
+  }
+
+  message Features {
+    bool asap = 1;
+    bool jit = 2;
+  }
+
+  message PickupPoint {
+    string full_address = 1;
+    string name = 2; // @gotags: validate:"required"
+    string phone = 3; // @gotags: validate:"required"
+    Coordinates coordinates = 4; // @gotags: validate:"required"
+    // Код подтверждения для получения товара курьером
+    string pickup_code = 5;  // @gotags: validate:"max=8"
+    optional string comment = 6;
+    // confirmation_type тип подтверждения получения заказа курьером.
+    ConfirmationType confirmation_type = 7;
+    optional Address address = 8;
+    // Тип точки. Если не передано - используется Shop.
+    Type type = 9;
+
+    message Address {
+      string city = 1; // @gotags: validate:"required"
+      optional string street = 2;
+      string house = 3; // @gotags: validate:"required"
+      optional string building = 4;
+      optional string entrance = 5;
+      optional string door_code = 6;
+      optional string floor = 7;
+      optional string flat = 8;
+      optional string comment = 9 [deprecated = true];
+    }
+
+    // Type тип точки.
+    enum Type {
+      TYPE_UNSPECIFIED = 0; // по-умолчанию идентичен статусу Shop.
+      TYPE_SHOP = 1; // Магазин.
+      TYPE_PERSON = 2; // Частное лицо.
+      TYPE_RESTAURANT = 3; // Ресторан.
+    }
+
+    // ConfirmationType тип подтверждения получения/передачи заказа.
+    enum ConfirmationType {
+      UNSPECIFIED = 0;
+      COURIER_SAY = 1; // курьер сообщает код. Отображается у курьера в приложении.
+      COURIER_INPUT = 2; // курьер вводит код.
+    }
+  }
+
+  message DropOffPoint {
+    Contact contact = 1; // @gotags: validate:"required"
+    Address address = 2; // @gotags: validate:"required"
+    optional string user_id = 3;
+    // Биометрическая верификация для товаров 18+.
+    optional ClientVerification client_verification = 4;
+
+    message Contact {
+      // Имя покупателя (или ФИО)
+      string name = 1; // @gotags: validate:"required"
+      // Регулярка номера (\+7|8)[0-9]{10,}($|(,[0-9]+$)), примеры: "+71234567890", "81234567890", "+71234567890,123", "81234567890,12345"
+      string phone = 2; // @gotags: validate:"required,phone_with_ext"
+    }
+
+    message Address {
+      string city = 1; // @gotags: validate:"required"
+      optional string street = 2;
+      string house = 3; // @gotags: validate:"required"
+      optional string building = 4;
+      optional string entrance = 5;
+      optional string door_code = 6;
+      optional string floor = 7;
+      optional string flat = 8;
+      Coordinates coordinates = 9; // @gotags: validate:"required"
+      optional string comment = 10;
+    }
+
+    message ClientVerification {
+      oneof type_of_age {
+        EsiaBiometry esia_biometry = 1;
+        TbankBiometry tbank_biometry = 2;
+      }
+
+      // ЕСИА биометрия
+      message EsiaBiometry {
+        string biometry_id = 1;
+      }
+
+      // Т-Банк биометрия
+      message TbankBiometry {
+      }
+    }
+  }
+
+  message Payment {
+    // Значение должно быть указано в копейках.
+    int64 total = 1; // @gotags: validate:"required"
+  }
+
+  message Cargo {
+    // Значение должно быть указано в граммах.
+    int64 weight = 1; // @gotags: validate:"required"
+    Dimension dimension = 2; // @gotags: validate:"required"
+    // has_ready_food - флаг что груз/заказ с готовой едой.
+    optional bool has_ready_food = 3;
+
+    message Dimension {
+      // Значение должно быть указано в миллиметрах.
+      int64 height = 1; // @gotags: validate:"required"
+      // Значение должно быть указано в миллиметрах.
+      int64 length = 2; // @gotags: validate:"required"
+      // Значение должно быть указано в миллиметрах.
+      int64 width = 3; // @gotags: validate:"required"
+    }
+  }
+}
+
+message CancelDeliveryRequest {
+  // Идентификатор заказа внешнего сервиса, для обратной совместимости.
+  string external_order_id = 1; // @gotags: validate:"required"
+  // Тип внешнего сервиса: oms|lm|rte|project
+  SourceType source_type = 2;
+}
+
+message AllowDeliveryRequest {
+  // Идентификатор заказа внешнего сервиса, для обратной совместимости.
+  string external_order_id = 1; // @gotags: validate:"required"
+  // Тип внешнего сервиса: oms|lm|rte|project
+  SourceType source_type = 2;
+  // Разрешение на выдачу
+  bool is_issue_allowed = 3;
+}
+
+message UpdateDeliveryRequest {
+  // Идентификатор заказа внешнего сервиса, для обратной совместимости.
+  string external_order_id = 1; // @gotags: validate:"required"
+  // Тип внешнего сервиса: oms|lm|rte|project
+  SourceType source_type = 2;
+  // Изменяемые поля
+  Updates updates = 3;
+
+  message Updates {
+    optional string pickup_confirmation_code = 1;
+    optional string pickup_point_comment = 2;
+    optional string drop_off_confirmation_code = 3;
+    optional bool is_return_required = 4;
+  }
+}
+
+// SourceType тип внешнего сервиса: oms|lm|rte|project
+enum SourceType {
+  UNSPECIFIED = 0;
+  OMS = 1;
+  LM = 2;
+  RTE = 3;
+  PROJECT = 4;
+}
+
+message CreateDeliveryReply {
+  // ERR_INFO_REASON ответы
+  enum ERR_INFO_REASON {
+    // Unknown Code = 2
+    // Неспецифическая ошибка или ошибка не установлена.
+    UNSPECIFIED = 0;
+    // InvalidArgument Code = 3
+    // Ошибка валидации.
+    VALIDATION_ERROR = 1;
+    // NotFound Code = 5
+    // "Ресурс не найден". При создании заказа, не был найден необходимый ресурс. Например, причиной может быть
+    // не правильно указанный UUID магазина,
+    NOT_FOUND = 2;
+    // AlreadyExists Code = 6
+    // "Заказ уже существует". Возникновение ошибки, в случае повторного создания заказа.
+    ALREADY_EXISTS = 3;
+    // FailedPrecondition Code = 9
+    // "Заказ не создан". Ошибка при создании заказа.
+    FAILED_PRECONDITION = 4;
+  }
+}
+
+message CancelDeliveryReply {
+  // ERR_INFO_REASON ответы
+  enum ERR_INFO_REASON {
+    // Unknown Code = 2
+    // Неспецифическая ошибка или ошибка не установлена.
+    UNSPECIFIED = 0;
+    // InvalidArgument Code = 3
+    // Ошибка валидации.
+    VALIDATION_ERROR = 1;
+    // NotFound Code = 5
+    // "Заказ не найден". При отмене заказа, не был найден необходимый заказ.
+    NOT_FOUND = 2;
+    // AlreadyExists Code = 6
+    // "Заказ уже был отменен". Возникновение ошибки, в случае повторной отмены заказа.
+    ALREADY_EXISTS = 3;
+    // FailedPrecondition Code = 9
+    // "Заказ не отменен". Ошибка при отмене заказа.
+    FAILED_PRECONDITION = 4;
+  }
+}
+
+message AllowDeliveryReply {
+  // ERR_INFO_REASON ответы
+  enum ERR_INFO_REASON {
+    // Unknown Code = 2
+    // Неспецифическая ошибка или ошибка не установлена.
+    UNSPECIFIED = 0;
+    // InvalidArgument Code = 3
+    // Ошибка валидации.
+    VALIDATION_ERROR = 1;
+    // NotFound Code = 5
+    // "Заказ не найден". При запросе на разрешение заказа, не был найден необходимый заказ.
+    NOT_FOUND = 2;
+    // AlreadyExists Code = 6
+    // Резерв ошибки, на данный момент не используется.
+    ALREADY_EXISTS = 3;
+    // FailedPrecondition Code = 9
+    // "Заказ не разрешен на доставку". Ошибка при попытке разрешения заказа.
+    FAILED_PRECONDITION = 4;
+  }
+}
+
+message UpdateDeliveryReply {
+  // ERR_INFO_REASON ответы
+  enum ERR_INFO_REASON {
+    // Unknown Code = 2
+    // Неспецифическая ошибка или ошибка не установлена.
+    UNSPECIFIED = 0;
+    // InvalidArgument Code = 3
+    // Ошибка валидации.
+    VALIDATION_ERROR = 1;
+    // NotFound Code = 5
+    // "Заказ не найден".
+    NOT_FOUND = 2;
+    // AlreadyExists Code = 6
+    // Резерв ошибки, на данный момент не используется.
+    ALREADY_EXISTS = 3;
+    // FailedPrecondition Code = 9
+    FAILED_PRECONDITION = 4;
+  }
+}
+
+message GetAvailableDeliveriesRequest {
+  string partner_id = 1; // @gotags: validate:"omitempty,uuid"
+  Coordinates coordinates = 2; // @gotags: validate:"required"
+}
+
+message GetAvailableDeliveriesReply {
+  // ERR_INFO_REASON
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+    NOT_FOUND = 2;
+  }
+
+  // Список курьерских служб, которыми можно доставлять.
+  repeated Deliveries deliveries = 1;
+}
+
+// Deliveries Список служб курьерской доставки.
+enum Deliveries {
+  DELIVERY_UNSPECIFIED = 0;
+  DELIVERY_OWNCOURIER = 1;
+  DELIVERY_YANDEXGO = 2;
+  DELIVERY_DOSTAVISTA = 3;
+  DELIVERY_KUPER = 4;
+  DELIVERY_YANDEXGOEXPRESS = 5;
+}
+
+message Coordinates {
+  // float64, для минимум 6 знаков, после запятой.
+  double latitude = 1; // @gotags: validate:"required"
+  // float64, для минимум 6 знаков, после запятой.
+  double longitude = 2; // @gotags: validate:"required"
+}
+
+message ReassignShopRequest {
+  // Идентификатор заказа внешнего сервиса.
+  string external_order_id = 1; // @gotags: validate:"required"
+  // Идентифиактор внешнего сервиса.
+  SourceType source_type = 2; // @gotags: validate:"required"
+  // UUID нового магазина
+  string shop_id = 3; // @gotags: validate:"required"
+  // Прогнозируемое время сборки.
+  optional google.protobuf.Timestamp collect_at = 4;
+  // Время до которого нужно прибыть на точку А
+  optional google.protobuf.Timestamp pickup_point_arrival_time = 5;
+
+}
+
+message ReassignShopReply {
+  // ERR_INFO_REASON ответы
+  enum ERR_INFO_REASON {
+    // Неспецифическая ошибка или ошибка не установлена.
+    UNSPECIFIED = 0;
+    // source type support only oms.
+    VALIDATION_ERROR = 1;
+    // Заказ или магазин не найден (можно ретраить запрос).
+    NOT_FOUND = 2;
+    // Заказ уже забрали из ТО.
+    FAILED_PRECONDITION = 3;
+    // Указанный магазин уже назначен на данный заказ
+    ALREADY_EXIST = 4;
+  }
+}
+
+message UpdateCargosRequest {
+  // Идентификатор заказа внешнего сервиса.
+  string external_order_id = 1; // @gotags: validate:"required"
+  // Тип внешнего сервиса: oms|lm|rte|project
+  SourceType source_type = 2;
+  // Данные об доставляемом товаре.
+  repeated Cargo cargos = 4; // @gotags: validate:"required"
+
+  message Cargo {
+    // Значение должно быть указано в граммах.
+    int64 weight = 1; // @gotags: validate:"required"
+    Dimension dimension = 2; // @gotags: validate:"required"
+    // has_ready_food - флаг что груз/заказ с готовой едой.
+    optional bool has_ready_food = 3;
+
+    message Dimension {
+      // Значение должно быть указано в миллиметрах.
+      int64 height = 1; // @gotags: validate:"required"
+      // Значение должно быть указано в миллиметрах.
+      int64 length = 2; // @gotags: validate:"required"
+      // Значение должно быть указано в миллиметрах.
+      int64 width = 3; // @gotags: validate:"required"
+    }
+  }
+}
+
+message UpdateCargosReply {
+  // ERR_INFO_REASON ответы
+  enum ERR_INFO_REASON {
+    // Unknown Code = 2
+    // Неспецифическая ошибка или ошибка не установлена.
+    UNSPECIFIED = 0;
+    // InvalidArgument Code = 3
+    // Ошибка валидации.
+    VALIDATION_ERROR = 1;
+    // NotFound Code = 5
+    // "Заказ не найден".
+    NOT_FOUND = 2;
+  }
+}
+
+
+// ConfirmOrderReturnRequest подтверждение возврата заказа.
+message ConfirmOrderReturnRequest {
+  // Идентификатор заказа внешнего сервиса.
+  string external_order_id = 1; // @gotags: validate:"required"
+  // Тип внешнего сервиса.
+  SourceType source_type = 2; // @gotags: validate:"required"
+}
+
+message ConfirmOrderReturnReply {
+  // ERR_INFO_REASON Возможные ошибки.
+  enum ERR_INFO_REASON {
+    // Неспецифическая ошибка или ошибка не установлена.
+    UNSPECIFIED = 0;
+    // Ошибка валидации.
+    VALIDATION_ERROR = 1;
+    // "Заказ не найден".
+    NOT_FOUND = 2;
+  }
+}

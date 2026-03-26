@@ -1,0 +1,145 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// GoodsForEOService Сервис получения товаров для eo (единое окно)
+service GoodsForEOService {
+  // GetGoodsForEO свойство товара для eo (единое окно)
+  // observability:severity:low
+  rpc GetGoodsForEO(GetGoodsForEORequest) returns (GetGoodsForEOReply) {}
+}
+
+message GetGoodsForEORequest {
+  repeated string goods = 1; // @gotags: validate:"required,lte=500"
+  // необязательное поле, по умолчанию вернет товары foodtech
+  int64 external_source_id = 2; // @gotags: validate:"omitempty,gc_external_source_id"
+}
+
+message GetGoodsForEOReply {
+  repeated Goods goods = 1;
+
+  message Goods {
+    // id (артикул)
+    string goods_id = 1;
+    // статус активности
+    bool active = 2;
+    // Символьный код
+    string code = 3;
+    // Наименование
+    string name = 4;
+    // Короткое наименование
+    string short_name = 5;
+    // Код производителя
+    string vendor_code = 6;
+    // Бренд
+    string brand = 7;
+    // Ссылка на изображение
+    string picture = 8;
+    // вес брутто - с упаковкой
+    float gross_weight = 9;
+    // вес нетто - без упаковки
+    float net_weight = 10;
+    // объем
+    uint32 volume = 11;
+    // если grammar > 0 товар весовой
+    uint32 grammar = 12;
+    // Срок годности, в днях
+    string expiry = 13;
+    // Флаг товара для взрослых
+    bool for_adults = 14;
+    // НДС
+    TaxType tax_type = 15;
+    // Описание товара
+    string description = 16;
+    // Описание производителя
+    string description_manufacturer = 17;
+    // Флаг, нужен ли рецепт
+    bool need_recipe = 18;
+    // Галерея изображений
+    repeated Images images = 19;
+    // баркоды
+    repeated string barcodes = 20;
+    // категории
+    repeated Categories categories = 21;
+    // Материал
+    string what_material = 22;
+    // Наименование производителя
+    string producer_name = 23;
+    // Товарная группа
+    GoodsGroup tg20 = 24;
+    GoodsGroup tg21 = 25;
+    GoodsGroup tg22 = 26;
+    GoodsGroup tg23 = 27;
+    GoodsGroup tg24 = 28;
+    // Частная марка
+    bool private_label = 29;
+    // Наименование Поставщика
+    repeated string supplier_names = 30;
+    Thermolability thermolability = 31;
+
+    // GoodGroup товарная группа МДМ
+    message GoodsGroup {
+      uint32 id = 1;
+      string code = 2;
+      string name = 3;
+    }
+
+    message Images {
+      // Ссылка на изображение
+      string url = 1;
+      // Порядок отображения изображения
+      int64 order = 2;
+    }
+
+    message Categories {
+      // id категории
+      int64 id = 1;
+      // наименование
+      string name = 2;
+      // является ли категория основной
+      bool is_main = 3;
+    }
+
+    // TaxType справочник НДС
+    enum TaxType {
+      // неизвестная ставка или она отсутствует
+      TAX_TYPE_UNSPECIFIED = 0;
+      // "Без НДС"
+      TAX_TYPE_NO_VAT = 1;
+      // "0"
+      TAX_TYPE_VAT_0 = 2;
+      // "10"
+      TAX_TYPE_VAT_10 = 3;
+      // "20"
+      TAX_TYPE_VAT_20 = 4;
+      // "10/110"
+      TAX_TYPE_VAT_10_110 = 5;
+      // "20/120"
+      TAX_TYPE_VAT_20_120 = 6;
+      // "5"
+      TAX_TYPE_VAT_5 = 7;
+      // "7"
+      TAX_TYPE_VAT_7 = 8;
+      // "22"
+      TAX_TYPE_VAT_22 = 9;
+      // "22/122"
+      TAX_TYPE_VAT_22_122 = 10;
+    }
+
+    // Thermolability признак термолабильности
+    enum Thermolability {
+      // Не указано
+      THERMOLABILITY_UNSPECIFIED = 0;
+      // Термолабильный товар
+      THERMOLABILITY_TRUE = 1;
+      // Не термолабильный товар
+      THERMOLABILITY_FALSE = 2;
+    }
+  }
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}

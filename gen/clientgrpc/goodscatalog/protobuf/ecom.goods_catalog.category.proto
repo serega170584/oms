@@ -1,0 +1,212 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+import "google/protobuf/struct.proto";
+
+// CategoryService Сервис получения информации по категориям
+service CategoryService {
+  // GetCategories получение списка категорий
+  // observability:severity:low
+  rpc GetCategories(GetCategoriesRequest) returns (GetCategoriesReply) {}
+  // GetCategoriesGoods получение списка категорий с товарами
+  // observability:severity:low
+  rpc GetCategoriesGoods(GetCategoriesGoodsRequest) returns (GetCategoriesGoodsReply) {}
+  // GetGoodsCategories получение списка товаров с категориями
+  // observability:severity:low
+  rpc GetGoodsCategories(GetCategoriesGoodsRequest) returns (GetGoodsCategoriesReply) {}
+  // GetCategoriesByGoods получение списка id категорий по списку товаров
+  // observability:severity:low
+  rpc GetCategoriesByGoods(GetCategoriesByGoodsRequest) returns (GetCategoriesByGoodsReply) {}
+  // GetGoodsMainCategories получение основных категорий товаров
+  // observability:severity:high
+  rpc GetGoodsMainCategories(GetGoodsMainCategoriesRequest) returns (GetGoodsMainCategoriesReply) {}
+}
+
+// Реквест списка категорий
+message GetCategoriesRequest {
+  repeated int32 category_ids = 1;
+  CategoryType type = 2;
+  repeated Service services = 3;
+  GetCategoriesPaginationRequest pagination = 4;
+  StatusType status = 5;
+
+  // StatusType фильтр активности категорий
+  enum StatusType
+  {
+    STATUS_UNSPECIFIED = 0; // все категории
+    STATUS_ACTIVE = 1; // только активные
+    STATUS_NOT_ACTIVE = 2; // только не активные
+  }
+
+  // Service список сервисов
+  enum Service {
+    UNSPECIFIED = 0;
+    APTEKA = 1;
+    DOSTAVKA = 2;
+    EXPRESS = 3;
+    COSMETIC = 4;
+    MASTER = 5;
+    DBS_ZOO = 6;
+    CORE_MM = 7;
+    CORE_GM = 8;
+    CORE_MC = 9;
+    MARKET = 10;
+    STOREV1 = 11;
+    RTE = 12;
+    COSMETIC_DARKSTORE = 13;
+  }
+}
+
+// Реквест списка товаров с категориями или категорий с товарами
+message GetCategoriesGoodsRequest {
+  repeated int32 category_ids = 1;
+  CategoryType type = 2;
+  GetCategoriesPaginationRequest pagination = 3;
+}
+
+// Респонс со списком категорий
+message GetCategoriesReply {
+  repeated Category categories = 1;
+  GetCategoriesPaginationReply pagination = 2;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+// Респонс со списком категорий с товарами
+message GetCategoriesGoodsReply {
+  repeated CategoryGoods categories = 1;
+  GetCategoriesPaginationReply pagination = 2;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+// Респонс со списком товаров с категориями
+message GetGoodsCategoriesReply {
+  repeated GoodCategories goods = 1;
+  GetCategoriesPaginationReply pagination = 2;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GetCategoriesPaginationRequest {
+  int32 page = 1; // текущая страница
+  int32 size = 2; // размер
+}
+
+message GetCategoriesPaginationReply {
+  int32 total = 1; // всего элементов
+  int32 total_pages = 2; // всего страниц
+  int32 page = 3; // текущая страница
+  int32 size = 4; // размер
+}
+
+// CategoryType Источник данных - Битрикс или МДМ
+enum CategoryType
+{
+  UNSPECIFIED = 0;
+  BITRIX = 1;
+  MDM = 2;
+  RTE = 3;
+}
+
+// Категория
+message Category {
+  int32 id = 1;
+  int32 type_id = 2;
+  bool active = 3;
+  int32 parent_id = 4;
+  repeated Field properties = 5;
+}
+
+// Свойство категории
+message Field {
+  string code = 1;
+  google.protobuf.Value value = 2;
+}
+
+// Товар с массивом связей с категориями (только среди запрошенных)
+message GoodCategories {
+  string good = 1;
+  repeated int32 category_ids = 2;
+}
+
+// Товар с массивом связей с категориями (только среди запрошенных)
+message CategoryGoods {
+  int32 category_id = 1;
+  repeated string goods = 2;
+}
+
+message GetCategoriesByGoodsRequest {
+  repeated string goods = 1; // @gotags: validate:"required,lte=1000"
+  CategoryType type = 2; // Если указано 0 (UNSPECIFIED) вернуться данные по всем типам
+  Service service = 3; // Если указано 0 (UNSPECIFIED) вернуться данные по всем сервисам
+
+  // Service список сервисов
+  enum Service {
+    UNSPECIFIED = 0;
+    APTEKA = 1;
+    DOSTAVKA = 2;
+    EXPRESS = 3;
+    COSMETIC = 4;
+    MASTER = 5;
+    DBS_ZOO = 6;
+    CORE_MM = 7;
+    CORE_GM = 8;
+    CORE_MC = 9;
+    MARKET = 10;
+    STOREV1 = 11;
+    RTE = 12;
+    COSMETIC_DARKSTORE = 13;
+  }
+}
+
+message GetCategoriesByGoodsReply {
+  repeated GetCategoriesByGoods goods = 1;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+message GetCategoriesByGoods {
+  string goods_id = 1;
+  repeated int32 category_ids = 2;
+  CategoryType type = 3;
+}
+
+message GetGoodsMainCategoriesRequest {
+  repeated string goods = 1; // @gotags: validate:"required_without=Codes,excluded_with=Codes,lte=1000"
+  string external_source_code = 2 [deprecated = true]; // @gotags: validate:"gc_external_source_limit"
+  int64 external_source_id = 3; // ID поставщика данных
+  repeated string codes = 5;    // @gotags: validate:"required_without=Goods,lte=250"
+}
+
+message GetGoodsMainCategoriesReply {
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+
+  repeated GoodsMainCategory categories = 1;
+}
+
+message GoodsMainCategory {
+  string goods_id = 1;
+  int32 category_id = 2;
+}

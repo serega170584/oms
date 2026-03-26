@@ -1,0 +1,712 @@
+{
+  "protocol": "grpc",
+  "port": 18767,
+  "recordRequests": true,
+  "_note_services": "Payment Processing PMS Service mock - unified scenarios",
+  "services": {
+    "ecom.payment_processing.PMSService": {
+      "file": "/gen/clientgrpc/paymentprocessing/protobuf/ecom.payment_processing.pms.proto"
+    },
+    "ecom.payment_processing.PaymentProcessingService": {
+      "file": "/gen/clientgrpc/paymentprocessing/protobuf/ecom.payment_processing.payment_processing.proto"
+    }
+  },
+  "options": {
+    "protobufjs": {
+      "_note": "any options to protobufjs"
+    }
+  },
+  "stubs": [
+    {
+      "_note": "HoldV2 - неудачное холдирование",
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "HoldV2"
+              },
+              "caseSensitive": false
+            },
+            {
+              "contains": {
+                "value": {
+                  "order_number": "test_hold_failed"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_hold_failed",
+              "operation": 1,
+              "operation_status": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "HoldV2 - холдирование в процессе",
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "HoldV2"
+              },
+              "caseSensitive": false
+            },
+            {
+              "contains": {
+                "value": {
+                  "order_number": "test_hold_in_progress"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_hold_in_progress",
+              "operation": 1,
+              "operation_status": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "HoldV2 - ошибка по payment_method_id 11111111-1111-1111-1111-111111111111",
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "HoldV2"
+              },
+              "caseSensitive": false
+            },
+            {
+              "contains": {
+                "value": {
+                  "payments": {
+                    "payment_method": {
+                      "payment_method_id": "11111111-1111-1111-1111-111111111111"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "hold_fail_order",
+              "operation": 1,
+              "operation_status": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "HoldV2 - временные ошибки и успешный повтор по payment_method_id 22222222-2222-2222-2222-222222222222",
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "HoldV2"
+              },
+              "caseSensitive": false
+            },
+            {
+              "contains": {
+                "value": {
+                  "payments": {
+                    "payment_method": {
+                      "payment_method_id": "22222222-2222-2222-2222-222222222222"
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "error": {
+              "status": "UNAVAILABLE",
+              "message": "temporary unavailable"
+            }
+          },
+          "_behaviors": {
+            "repeat": 2
+          }
+        },
+        {
+          "is": {
+            "value": {
+              "order_number": "hold_retry_order",
+              "operation": 1,
+              "operation_status": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "HoldV2 - успешное холдирование (по умолчанию для всех остальных)",
+      "predicates": [
+        {
+          "matches": {
+            "path": "HoldV2"
+          },
+          "caseSensitive": false
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_order_123",
+              "operation": 1,
+              "operation_status": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "DepositV2 - бизнесовая ошибка списания для total_sum=14240",
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "DepositV2"
+              },
+              "caseSensitive": false
+            },
+            {
+              "contains": {
+                "value": {
+                  "updated_cart": {
+                    "total_sum": "14240"
+                  }
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_deposit_failed_total_14240",
+              "operation": 3,
+              "operation_status": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "DepositV2 - ошибка списания",
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "DepositV2"
+              },
+              "caseSensitive": false
+            },
+            {
+              "contains": {
+                "value": {
+                  "order_number": "test_deposit_failed"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_deposit_failed",
+              "operation": 3,
+              "operation_status": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "DepositV2 - списание в процессе",
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "DepositV2"
+              },
+              "caseSensitive": false
+            },
+            {
+              "contains": {
+                "value": {
+                  "order_number": "test_deposit_in_progress"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_deposit_in_progress",
+              "operation": 3,
+              "operation_status": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "DepositV2 - успешное списание (по умолчанию)",
+      "predicates": [
+        {
+          "matches": {
+            "path": "DepositV2"
+          },
+          "caseSensitive": false
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_order_789",
+              "operation": 3,
+              "operation_status": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "CancelV2 - ошибка отмены",
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "CancelV2"
+              },
+              "caseSensitive": false
+            },
+            {
+              "contains": {
+                "value": {
+                  "order_number": "test_cancel_failed"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_cancel_failed",
+              "operation": 5,
+              "operation_status": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "CancelV2 - успешная отмена холда (по умолчанию)",
+      "predicates": [
+        {
+          "matches": {
+            "path": "CancelV2"
+          },
+          "caseSensitive": false
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_order_cancel",
+              "operation": 5,
+              "operation_status": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "RefundV3 - ошибка возврата",
+      "predicates": [
+        {
+          "and": [
+            { "matches": { "path": "RefundV3" }, "caseSensitive": false },
+            { "contains": { "value": { "order_number": "test_refund_failed_order" } } }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_refund_failed_order",
+              "refund_number": "test_refund_failed_order_refund",
+              "operation": 6,
+              "operation_status": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "RefundV3 - успешный возврат",
+      "predicates": [
+        {
+          "and": [
+            { "matches": { "path": "RefundV3" }, "caseSensitive": false },
+            { "contains": { "value": { "order_number": "test_refund_order" } } }
+          ]
+        }
+        ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_refund_order",
+              "refund_number": "test_refund_order_refund",
+              "operation": 6,
+              "operation_status": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "RefundV3 - вызов InvalidArgument(not retry) (для заказа eVPCM14194310)",
+      "predicates": [
+        {
+          "and": [
+            { "matches": { "path": "RefundV3" }, "caseSensitive": false },
+            { "contains": { "value": { "order_number": "eVPCM14194310" } } }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {},
+            "error": {
+              "status": "INVALID_ARGUMENT",
+              "message": "InvalidArgument"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "RefundV3 - 1-й вызов возврат в процессе IN_PROGRESS, 2-й вызов неуспешный возврат FAILED (для заказа eVPCM14194309)",
+      "predicates": [
+        {
+          "and": [
+            { "matches": { "path": "RefundV3" }, "caseSensitive": false },
+            { "contains": { "value": { "order_number": "eVPCM14194309" } } }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "eVPCM14194309",
+              "refund_number": "не важно",
+              "operation": 6,
+              "operation_status": 2
+            }
+          }
+        },
+        {
+          "is": {
+            "value": {
+              "order_number": "eVPCM14194309",
+              "refund_number": "refund_eVPCM14194309",
+              "operation": 6,
+              "operation_status": 4
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "RefundV3 - 1-й вызов возврат в процессе IN_PROGRESS, 2-й вызов успешный возврат SUCCESSFUL (для заказа eVPCM14194308)",
+      "predicates": [
+        {
+          "and": [
+            { "matches": { "path": "RefundV3" }, "caseSensitive": false },
+            { "contains": { "value": { "order_number": "eVPCM14194308" } } }
+          ]
+        }
+      ],
+      "responses": [
+      {
+        "is": {
+          "value": {
+            "order_number": "eVPCM14194308",
+            "refund_number": "не важно",
+            "operation": 6,
+            "operation_status": 2
+          }
+        }
+      },
+        {
+          "is": {
+            "value": {
+              "order_number": "eVPCM14194308",
+              "refund_number": "не важно",
+              "operation": 6,
+              "operation_status": 3
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "RefundV3 - возврат в процессе IN_PROGRESS для заказа eVPCM14194307 (см. proto файл payment_processing operation_status = 2)",
+      "predicates": [
+        {
+          "and": [
+            { "matches": { "path": "RefundV3" }, "caseSensitive": false },
+            { "contains": { "value": { "order_number": "eVPCM14194307" } } }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "eVPCM14194307",
+              "refund_number": "не важно",
+              "operation": 6,
+              "operation_status": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "RefundV3 - успешный возврат средств (по умолчанию для всех остальных)",
+      "predicates": [
+        {
+          "matches": {
+            "path": "RefundV3"
+          },
+          "caseSensitive": false
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_order_123",
+              "refund_number": "refund_test_order_123",
+              "operation": 6,
+              "operation_status": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "Legacy Create - ошибка создания платежа",
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "Create"
+              },
+              "caseSensitive": false
+            },
+            {
+              "contains": {
+                "value": {
+                  "order_id": "test_create_failed"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_create_failed",
+              "payment_id": "pay_test_create_failed",
+              "transition": 1,
+              "transition_status": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "Legacy PaymentProcessingService - Create (Hold) успешное",
+      "predicates": [
+        {
+          "matches": {
+            "path": "Create"
+          },
+          "caseSensitive": false
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_legacy_order",
+              "payment_id": "pay_test_legacy_order",
+              "transition": 1,
+              "transition_status": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "Legacy Deposit - ошибка списания",
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "Deposit"
+              },
+              "caseSensitive": false
+            },
+            {
+              "contains": {
+                "value": {
+                  "order_id": "test_legacy_deposit_failed"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_legacy_deposit_failed",
+              "payment_id": "pay_test_legacy_deposit_failed",
+              "transition": 2,
+              "transition_status": 2
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "Legacy PaymentProcessingService - Deposit успешное",
+      "predicates": [
+        {
+          "matches": {
+            "path": "Deposit"
+          },
+          "caseSensitive": false
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_legacy_order",
+              "payment_id": "pay_test_legacy_order",
+              "transition": 2,
+              "transition_status": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "Legacy PaymentProcessingService - Cancel успешная отмена",
+      "predicates": [
+        {
+          "matches": {
+            "path": "Cancel"
+          },
+          "caseSensitive": false
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_legacy_order",
+              "payment_id": "pay_test_legacy_order",
+              "transition": 3,
+              "transition_status": 1
+            }
+          }
+        }
+      ]
+    },
+    {
+      "_note": "Legacy PaymentProcessingService - RefundV2 успешный возврат",
+      "predicates": [
+        {
+          "matches": {
+            "path": "RefundV2"
+          },
+          "caseSensitive": false
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "order_number": "test_legacy_order",
+              "payment_id": "pay_test_legacy_order",
+              "transition": 4,
+              "transition_status": 1
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

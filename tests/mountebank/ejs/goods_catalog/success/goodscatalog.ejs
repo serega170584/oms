@@ -1,0 +1,1032 @@
+{
+  "protocol": "grpc",
+  "port": 18765,
+  "recordRequests": true,
+  "_note_services": "need the name of the package, service and protofile location for this to load",
+  "services": {
+    "ecom.goods_catalog.GoodsService": {
+      "file": "/gen/clientgrpc/goodscatalog/protobuf/ecom.goods_catalog.goods.proto"
+    }
+  },
+  "options": {
+    "protobufjs": {
+      "_note": "any options to protobufjs"
+    }
+  },
+  "stubs": [
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "1444500777",
+                    "13334999666"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "1444500777",
+                  "name": "Доктор МОМ",
+                  "tax_type": "TAX_TYPE_VAT_20",
+                  "need_recipe": false,
+                  "online_payment_availability": "NOT_AVAILABLE"
+                },
+                {
+                  "goods_id": "13334999666",
+                  "name": "Парацетамольчик фортиссимо",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "NOT_AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "1444500777",
+                    "1555611888"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "1444500777",
+                  "name": "Доктор МОМ",
+                  "tax_type": "TAX_TYPE_VAT_20",
+                  "need_recipe": false,
+                  "online_payment_availability": "NOT_AVAILABLE"
+                },
+                {
+                  "goods_id": "1555611888",
+                  "name": "Нурофенчик фортиссимо",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "NOT_AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "1444500777"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "1444500777",
+                  "name": "Доктор МОМ",
+                  "tax_type": "TAX_TYPE_VAT_20",
+                  "need_recipe": false,
+                  "online_payment_availability": "NOT_AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "1000342648"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "1000342648",
+                  "name": "Бадяга порошок для приготовления суспензии для наружного применения 5г",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "NOT_AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "1444500777",
+                    "1555611888",
+                    "13334999666"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "1444500777",
+                  "name": "Доктор МОМ",
+                  "tax_type": "TAX_TYPE_VAT_20",
+                  "need_recipe": false,
+                  "online_payment_availability": "NOT_AVAILABLE"
+                },
+                {
+                  "goods_id": "13334999666",
+                  "name": "Парацетамольчик фортиссимо",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "NOT_AVAILABLE"
+                },
+                {
+                  "goods_id": "1555611888",
+                  "name": "Нурофенчик фортиссимо",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "NOT_AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "28888000001",
+                    "28888000002",
+                    "28888000003"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "28888000001",
+                  "name": "Онлайн товар 1",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "AVAILABLE"
+                },
+                {
+                  "goods_id": "28888000002",
+                  "name": "Онлайн товар 2 с мдлп",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "AVAILABLE"
+                },
+                {
+                 "goods_id": "28888000003",
+                 "name": "Онлайн товар 3 с гисмт",
+                 "tax_type": "TAX_TYPE_VAT_10",
+                 "need_recipe": false,
+                 "online_payment_availability": "AVAILABLE",
+                 "thermolability": "THERMOLABILITY_TRUE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "2444666777",
+                    "2444777777"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {},
+            "error": {
+              "status": "INVALID_ARGUMENT",
+              "message": "InvalidArgument"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "28888000001"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "28888000001",
+                  "name": "Онлайн товар 1",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "28888000002"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "28888000002",
+                  "name": "Онлайн товар 2",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "39999000001",
+                    "39999000002"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "39999000001",
+                  "name": "Онлайн товар depo 1",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "AVAILABLE"
+                },
+                {
+                  "goods_id": "39999000002",
+                  "name": "Онлайн товар depo 2",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "39999000001"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "39999000001",
+                  "name": "Онлайн товар depo 1",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "39999000002"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "39999000002",
+                  "name": "Онлайн товар depo 2",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "48888000011",
+                    "48888000012"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "48888000011",
+                  "name": "Онлайн товар sale 1",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "is_marking": true,
+                  "is_exise": false,
+                  "online_payment_availability": "AVAILABLE"
+                },
+                {
+                  "goods_id": "48888000012",
+                  "name": "Онлайн товар sale 2",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "is_marking": false,
+                  "is_exise": true,
+                  "online_payment_availability": "AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "48888000012",
+                    "48888000011"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "48888000011",
+                  "name": "Онлайн товар sale 1",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "is_marking": true,
+                  "is_exise": false,
+                  "online_payment_availability": "AVAILABLE"
+                },
+                {
+                  "goods_id": "48888000012",
+                  "name": "Онлайн товар sale 2",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "is_marking": false,
+                  "is_exise": true,
+                  "online_payment_availability": "AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "48888000013"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "48888000013",
+                  "name": "Онлайн товар sale 1",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": true,
+                  "is_marking": true,
+                  "is_exise": false,
+                  "online_payment_availability": "AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "48888000014"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "48888000014",
+                  "name": "Онлайн товар sale 1",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "is_marking": true,
+                  "is_exise": false,
+                  "online_payment_availability": "NOT_AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "7000000002",
+                    "7000000008",
+                    "1000209922",
+                    "7000003342"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "7000000002",
+                  "name": "Онлайн товар delivery 1 коммерческий",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "is_marking": false,
+                  "is_exise": false,
+                  "online_payment_availability": "AVAILABLE",
+                  "thermolability": "THERMOLABILITY_FALSE"
+                },
+                {
+                  "goods_id": "7000000008",
+                  "name": "Онлайн товар delivery 2 коммерческий",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "is_marking": false,
+                  "is_exise": false,
+                  "online_payment_availability": "AVAILABLE",
+                  "thermolability": "THERMOLABILITY_FALSE"
+                },
+                {
+                  "goods_id": "1000209922",
+                  "name": "Онлайн товар delivery 3 некоммерческий",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "is_marking": false,
+                  "is_exise": false,
+                  "online_payment_availability": "AVAILABLE",
+                  "thermolability": "THERMOLABILITY_FALSE"
+                },
+                {
+                  "goods_id": "7000003342",
+                  "name": "Онлайн товар delivery 4 коммерческий термолабильность",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "is_marking": false,
+                  "is_exise": false,
+                  "online_payment_availability": "AVAILABLE",
+                  "thermolability": "THERMOLABILITY_TRUE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "predicates": [
+        {
+          "and": [
+            {
+              "matches": {
+                "path": "GetGoodsForProjectOrder"
+              },
+              "caseSensitive": false
+            },
+            {
+              "deepEquals": {
+                "value": {
+                  "goods_ids": [
+                    "28888000001",
+                    "28888000002",
+                    "28888000003",
+                    "1000209922"
+                  ]
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "responses": [
+        {
+          "is": {
+            "value": {
+              "goods": [
+                {
+                  "goods_id": "28888000001",
+                  "name": "Онлайн товар 1",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "AVAILABLE"
+                },
+                {
+                  "goods_id": "28888000002",
+                  "name": "Онлайн товар 2 с мдлп",
+                  "tax_type": "TAX_TYPE_VAT_10",
+                  "need_recipe": false,
+                  "online_payment_availability": "AVAILABLE"
+                },
+                {
+                 "goods_id": "28888000003",
+                 "name": "Онлайн товар 3 с гисмт",
+                 "tax_type": "TAX_TYPE_VAT_10",
+                 "need_recipe": false,
+                 "online_payment_availability": "AVAILABLE",
+                 "thermolability": "THERMOLABILITY_TRUE"
+                },
+                {
+                 "goods_id": "1000209922",
+                 "name": "Пакет",
+                 "tax_type": "TAX_TYPE_VAT_10",
+                 "need_recipe": false,
+                 "online_payment_availability": "AVAILABLE"
+                }
+              ]
+            },
+            "metadata": {
+              "_note": "gRPC mock initial/trailing metadata response",
+              "initial": {
+                "metadata-initial-key": "metadata-initial-value"
+              },
+              "trailing": {
+                "metadata-trailing-key": "metadata-trailing-value"
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

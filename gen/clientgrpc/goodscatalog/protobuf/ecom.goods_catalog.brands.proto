@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package ecom.goods_catalog;
+
+// BrandsService Сервис брендов
+service BrandsService {
+  // GetBrandsCatalog возвращает полный список брендов для каталога
+  // observability:severity:low
+  rpc GetBrandsCatalog(GetBrandsCatalogRequest) returns (GetBrandsCatalogReply) {}
+
+  // GetBrandDetails возвращает полную информацию о бренде
+  // observability:severity:low
+  rpc GetBrandDetails(GetBrandDetailsRequest) returns (GetBrandDetailsReply) {}
+}
+
+message GetBrandsCatalogRequest {}
+
+// GetBrandsCatalogReply ответ со списком брендов
+message GetBrandsCatalogReply {
+  repeated Brand brands = 1;
+
+  // Brand краткая информация о бренде
+  message Brand {
+    int64 id = 1;
+    string name = 2;
+  }
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}
+
+// GetBrandDetailsRequest запрос деталки бренда по id|названию|коду
+message GetBrandDetailsRequest {
+  int64 id = 1;  // @gotags: validate:"required_without_all=Name Code,omitempty"
+  string name = 2; // @gotags: validate:"required_without_all=Id Code,omitempty"
+  string code = 3; // @gotags: validate:"required_without_all=Name Id,omitempty"
+}
+
+// GetBrandDetailsReply ответ с деталкой бренда
+message GetBrandDetailsReply {
+  int64 id = 1;
+  string name = 2;
+  string code = 3;
+  string description = 4;
+  string short_description = 5;
+  string logotype = 6;
+  repeated string images = 7;
+
+  // ERR_INFO_REASON коды ошибок
+  enum ERR_INFO_REASON {
+    UNSPECIFIED = 0;
+    VALIDATION_ERROR = 1;
+  }
+}

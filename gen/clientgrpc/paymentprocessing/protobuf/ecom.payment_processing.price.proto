@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package ecom.payment_processing;
+
+import "ecom.payment_processing.enum.proto";
+
+// Price - структура цены товара или услуги.
+message Price {
+  // Валюта. По умолчанию - RUB.
+  CurrencyEnum currency = 1;
+  // Числовое значение цены товара или услуги. Значение может быть равно 0.
+  // !!! В копейках !!!
+  uint64 value = 2;
+}
+
